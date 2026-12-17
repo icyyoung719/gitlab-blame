@@ -30,6 +30,16 @@ export async function setupE2ESuite(
     displayMode,
     vscode.ConfigurationTarget.Global,
   );
+  await config.update(
+    "gitlabBlame.gitlabUrl",
+    "https://gitlab.com",
+    vscode.ConfigurationTarget.Global,
+  );
+  await config.update(
+    "gitlabBlame.githubUrl",
+    "https://github.com",
+    vscode.ConfigurationTarget.Global,
+  );
 
   const fixtureRepo = new FixtureRepository(fixtureBasePath);
   await fixtureRepo.setup();

@@ -122,9 +122,17 @@ Get a provider by its ID.
 
 **Returns**: Provider instance or `undefined` if not registered.
 
+#### `setEnabledProviders(providerIds: Iterable<string>): void`
+
+Restrict automatic provider detection to the given provider IDs. Called by the extension with only those providers whose URL setting is explicitly configured in User/Workspace settings. If never called, every registered provider is enabled.
+
+#### `isProviderEnabled(providerId: string): boolean`
+
+Check whether a provider is enabled for automatic detection.
+
 #### `detectProvider(remoteUrl: string): IVcsProvider | undefined`
 
-Auto-detect provider from a git remote URL.
+Auto-detect provider from a git remote URL. Only providers enabled with `setEnabledProviders` take part; before that call all registered providers are enabled.
 
 **Parameters**:
 - `remoteUrl`: Git remote URL (SSH or HTTPS)

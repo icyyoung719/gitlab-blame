@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Default `gitlabBlame.displayMode` is now `hover`, so MR/PR links are added to the built-in blame hover without inline markers
 - `gitlabBlame.gitlabUrl` now also recognizes self-hosted GitLab remotes whose hostname does not contain "gitlab"
+- Automatic provider detection is now opt-in per User/Workspace scope: explicitly set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl`; built-in defaults alone no longer enable the extension in every window
 
 ### Fixed
 - Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance

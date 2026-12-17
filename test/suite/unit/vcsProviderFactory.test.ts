@@ -104,6 +104,64 @@ suite("VcsProviderFactory", () => {
     });
   });
 
+  suite("provider enablement", () => {
+    test("all providers are enabled before a gate is configured", () => {
+      factory.registerProvider(mockProvider);
+
+      assert.strictEqual(factory.isProviderEnabled("test-provider"), true);
+      assert.strictEqual(
+        factory.detectProvider("https://test.com/repo.git"),
+        mockProvider,
+      );
+    });
+
+    test("does not detect a provider when none are enabled", () => {
+      factory.registerProvider(mockProvider);
+      factory.setEnabledProviders([]);
+
+      assert.strictEqual(factory.isProviderEnabled("test-provider"), false);
+      assert.strictEqual(
+        factory.detectProvider("https://test.com/repo.git"),
+        undefined,
+      );
+    });
+
+    test("detects only enabled providers", () => {
+      const mockProvider2: IVcsProvider = {
+        ...mockProvider,
+        id: "test-provider-2",
+        name: "Test Provider 2",
+      };
+      factory.registerProvider(mockProvider);
+      factory.registerProvider(mockProvider2);
+      factory.setEnabledProviders(["test-provider-2"]);
+
+      assert.strictEqual(factory.isProviderEnabled("test-provider"), false);
+      assert.strictEqual(factory.isProviderEnabled("test-provider-2"), true);
+      assert.strictEqual(
+        factory.detectProvider("https://test.com/repo.git"),
+        mockProvider2,
+      );
+    });
+
+    test("can update the enabled providers at runtime", () => {
+      factory.registerProvider(mockProvider);
+      factory.setEnabledProviders([]);
+      factory.setEnabledProviders(["test-provider"]);
+
+      assert.strictEqual(
+        factory.detectProvider("https://test.com/repo.git"),
+        mockProvider,
+      );
+
+      factory.setEnabledProviders([]);
+      assert.strictEqual(
+        factory.detectProvider("https://test.com/repo.git"),
+        undefined,
+      );
+    });
+  });
+
   suite("getAllProviders", () => {
     test("returns empty array when no providers registered", () => {
       const result = factory.getAllProviders();

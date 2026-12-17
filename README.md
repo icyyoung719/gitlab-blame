@@ -34,7 +34,7 @@ Instantly see which Merge Request or Pull Request introduced any line of code - 
 - 🚀 **Smart Caching** - TTL-based caching with auto-invalidation on git operations
 - 🔒 **Secure Tokens** - Encrypted storage via VS Code SecretStorage
 - ⚡ **Zero Dependencies** - Small bundle, fast activation, native APIs only
-- 🎯 **Auto-Detection** - Automatically detects GitLab or GitHub from your git remote; self-hosted GitLab hosts without "gitlab" in their name work after setting `gitlabBlame.gitlabUrl`
+- 🎯 **Opt-in Auto-Detection** - Set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl` to enable the extension for that workspace, then it detects the provider from your git remote; self-hosted GitLab hosts without "gitlab" in their name work too
 
 ## 📦 Installation
 
@@ -75,7 +75,7 @@ Or [install from Open VSX →](https://open-vsx.org/extension/sebastien-dev/gitl
 
 ### 1. Generate Personal Access Token
 
-The extension **automatically detects** whether you're using GitLab or GitHub from your git remote.
+The extension **only runs in a workspace where you explicitly configure** `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl`. Built-in default URLs do not enable it. Once configured, it detects the provider from your git remote.
 
 #### GitLab
 1. Go to **Settings → Access Tokens** in GitLab
@@ -91,10 +91,11 @@ The extension **automatically detects** whether you're using GitLab or GitHub fr
 
 ### 2. Configure Extension
 
-1. Open Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`)
-2. Run: **`Git Blame: Set Personal Access Token`**
-3. Paste your token (auto-detects GitLab or GitHub)
-4. Done! 🎉
+1. In the workspace's `.vscode/settings.json` (or your User settings), explicitly set the URL for the host you use, for example `"gitlabBlame.gitlabUrl": "https://gitlab.mycompany.com"`. Setting it to `https://gitlab.com` explicitly also enables GitLab.com.
+2. Open Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`)
+3. Run: **`Git Blame: Set Personal Access Token`**
+4. Paste your token (auto-detects GitLab or GitHub)
+5. Done! 🎉
 
 ### 3. Use It
 
@@ -112,8 +113,8 @@ Configure in VS Code settings (`settings.json`):
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `gitlabBlame.displayMode` | `hover` | How to display MR/PR info: `hover` (tooltip only), `inline` (end-of-line annotations), or `both` |
-| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
-| `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL |
+| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name. **Must be explicitly set to enable GitLab lookup** |
+| `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL. **Must be explicitly set to enable GitHub lookup** |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout in seconds (0 to disable) |
 
 **Example for GitLab Enterprise**:
@@ -131,6 +132,8 @@ Configure in VS Code settings (`settings.json`):
 ```
 
 With this setting, a remote such as `git@code.company.example:team/project.git` is recognized as GitLab and gets both MR links and commit fallback links.
+
+Setting either URL is also the opt-in for that provider. Workspaces without an explicit URL are skipped, so opening a huge multi-repo source tree does not cause the extension to query or blame its files.
 
 **Example for GitHub Enterprise**:
 ```json
@@ -171,7 +174,7 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 
 ### Does this work with GitHub?
 
-**Yes!** GitHub and GitHub Enterprise are fully supported. The extension automatically detects whether you're using GitLab or GitHub based on your git remote URL.
+**Yes!** GitHub and GitHub Enterprise are fully supported. Explicitly set `gitlabBlame.githubUrl` to enable it in that workspace; the extension then detects the provider from your git remote URL.
 
 ### Does this work with self-hosted instances?
 
@@ -200,10 +203,11 @@ For a self-hosted GitLab hostname that does not contain `gitlab`, `gitlabBlame.g
 
 **Common causes**:
 
-1. **No token configured** → Run `Git Blame: Set Personal Access Token`
-2. **Commit not in any MR/PR** → The hover shows the commit page link instead; no MR link is expected
-3. **Stale cache** → Run `Git Blame: Clear Cache`
-4. **Wrong remote format or unconfigured self-hosted host** → Run `git remote -v` to verify the URL, and set `gitlabBlame.gitlabUrl` for a GitLab host that does not contain `gitlab`
+1. **Workspace not enabled** → Explicitly set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl` for this workspace
+2. **No token configured** → Run `Git Blame: Set Personal Access Token`
+3. **Commit not in any MR/PR** → The hover shows the commit page link instead; no MR link is expected
+4. **Stale cache** → Run `Git Blame: Clear Cache`
+5. **Wrong remote format or unconfigured self-hosted host** → Run `git remote -v` to verify the URL, and set `gitlabBlame.gitlabUrl` for a GitLab host that does not contain `gitlab`
 
 Use `Git Blame: Show Status` to check token and configuration.
 

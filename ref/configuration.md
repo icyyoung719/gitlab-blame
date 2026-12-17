@@ -4,6 +4,15 @@
 
 Configure via **Settings** → **Extensions** → **GitLab Blame** or edit `settings.json` directly.
 
+## Per-workspace opt-in
+
+The extension does not auto-detect for an unconfigured workspace. Automatic provider detection is enabled only for a provider whose URL setting is **explicitly** present in User or Workspace settings:
+
+- set `gitlabBlame.gitlabUrl` (even `https://gitlab.com`) to enable GitLab
+- set `gitlabBlame.githubUrl` (even `https://github.com`) to enable GitHub
+
+The built-in default URL values alone do **not** enable the extension. Workspaces with neither setting skip provider lookup and do not run `git blame` on hover. Changing either setting takes effect immediately; no reload is required.
+
 ### `gitlabBlame.gitlabUrl`
 
 | Property | Value |
@@ -12,7 +21,7 @@ Configure via **Settings** → **Extensions** → **GitLab Blame** or edit `sett
 | Default | `"https://gitlab.com"` |
 | Scope | User/Workspace |
 
-GitLab instance URL. Its hostname is also used to recognize remotes from self-hosted instances whose hostname does not contain `gitlab`.
+GitLab instance URL. Explicitly setting it enables GitLab lookup for the current User/Workspace scope. Its hostname is also used to recognize remotes from self-hosted instances whose hostname does not contain `gitlab`.
 
 **Examples**:
 ```json

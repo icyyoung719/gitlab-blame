@@ -536,5 +536,6 @@ Extract to a well-named method:
   - Provider-specific cache keys prevent collisions
 - Supports nested GitLab groups and self-hosted instances (GitLab/GitHub Enterprise)
 - Self-hosted GitLab hosts without "gitlab" in the hostname are recognized when `gitlabBlame.gitlabUrl` matches; hover falls back to a locally built commit page link when no MR exists
+- Provider detection is opt-in: `gitlabBlame.gitlabUrl` / `gitlabBlame.githubUrl` must be explicitly present in User or Workspace settings; defaults alone do not enable the extension in a window
 - **Known Limitation**: Extension only uses `origin` remote (not other remotes)
 - Future: Bitbucket provider (see `ref/multi-provider.md`)

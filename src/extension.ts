@@ -94,6 +94,9 @@ export async function activate(
   const githubToken = state.tokenService.getToken(VCS_PROVIDERS.GITHUB);
   githubProvider.setToken(githubToken);
   state.vcsProviderFactory.registerProvider(githubProvider);
+  state.vcsProviderFactory.setEnabledProviders(
+    getExplicitlyConfiguredProviders(),
+  );
 
   state.cacheService = new CacheService();
   state.cacheService.initialize(state.gitService.getAPI());
@@ -205,6 +208,15 @@ export async function activate(
         }
       }
 
+      if (
+        e.affectsConfiguration(CONFIG_KEYS.GITLAB_URL) ||
+        e.affectsConfiguration(CONFIG_KEYS.GITHUB_URL)
+      ) {
+        state.vcsProviderFactory?.setEnabledProviders(
+          getExplicitlyConfiguredProviders(),
+        );
+      }
+
       if (e.affectsConfiguration(CONFIG_KEYS.DISPLAY_MODE)) {
         void vscode.window
           .showInformationMessage(
@@ -312,6 +324,42 @@ function detectCurrentProvider(): IVcsProvider | undefined {
   }
 
   return state.vcsProviderFactory.detectProvider(remoteUrl);
+}
+
+/**
+ * Check whether a provider URL was explicitly configured.
+ * Built-in default URLs do not opt a workspace into background provider detection.
+ */
+function isProviderConfigured(section: string): boolean {
+  const inspected = vscode.workspace
+    .getConfiguration()
+    .inspect<string>(section);
+  if (!inspected) {
+    return false;
+  }
+
+  return [
+    inspected.globalValue,
+    inspected.workspaceValue,
+    inspected.workspaceFolderValue,
+  ].some(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
+}
+
+/**
+ * Providers enabled in this window. A provider must have an explicit URL in
+ * user or workspace settings; its default URL alone is not an opt-in.
+ */
+function getExplicitlyConfiguredProviders(): Set<string> {
+  const enabled = new Set<string>();
+  if (isProviderConfigured(CONFIG_KEYS.GITLAB_URL)) {
+    enabled.add(VCS_PROVIDERS.GITLAB);
+  }
+  if (isProviderConfigured(CONFIG_KEYS.GITHUB_URL)) {
+    enabled.add(VCS_PROVIDERS.GITHUB);
+  }
+  return enabled;
 }
 
 /**
@@ -445,7 +493,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
         .map((p) => {
           const url = p.getHostUrl();
           const hasToken = p.hasToken();
-          return `${p.name}:\n  URL: ${url}\n  Token: ${hasToken ? "✓" : "✗"}`;
+          const enabled =
+            state.vcsProviderFactory?.isProviderEnabled(p.id) ?? false;
+          return `${p.name}:\n  URL: ${url}\n  Token: ${hasToken ? "✓" : "✗"}\n  Enabled: ${enabled ? "✓" : "✗"}`;
         })
         .join("\n\n");
 

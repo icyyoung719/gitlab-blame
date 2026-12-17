@@ -6,6 +6,7 @@ import { IVcsProvider } from "@interfaces/IVcsProvider";
  */
 export class VcsProviderFactory {
   private providers: Map<string, IVcsProvider> = new Map();
+  private enabledProviderIds: Set<string> | undefined;
 
   /**
    * Register a VCS provider
@@ -22,13 +23,34 @@ export class VcsProviderFactory {
   }
 
   /**
+   * Restrict automatic provider detection to the given provider ids.
+   * Before this is called, every registered provider is enabled.
+   */
+  setEnabledProviders(providerIds: Iterable<string>): void {
+    this.enabledProviderIds = new Set(providerIds);
+  }
+
+  /**
+   * Check whether a provider is enabled for automatic detection.
+   */
+  isProviderEnabled(providerId: string): boolean {
+    return (
+      this.enabledProviderIds === undefined ||
+      this.enabledProviderIds.has(providerId)
+    );
+  }
+
+  /**
    * Detect provider from a git remote URL
    * @param remoteUrl The git remote URL
    * @returns The matching provider or undefined
    */
   detectProvider(remoteUrl: string): IVcsProvider | undefined {
     for (const provider of this.providers.values()) {
-      if (provider.isProviderUrl(remoteUrl)) {
+      if (
+        this.isProviderEnabled(provider.id) &&
+        provider.isProviderUrl(remoteUrl)
+      ) {
         return provider;
       }
     }
@@ -47,5 +69,6 @@ export class VcsProviderFactory {
    */
   clear(): void {
     this.providers.clear();
+    this.enabledProviderIds = undefined;
   }
 }
