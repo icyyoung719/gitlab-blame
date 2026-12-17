@@ -12,7 +12,7 @@ Configure via **Settings** → **Extensions** → **GitLab Blame** or edit `sett
 | Default | `"https://gitlab.com"` |
 | Scope | User/Workspace |
 
-GitLab instance URL for API calls.
+GitLab instance URL. Its hostname is also used to recognize remotes from self-hosted instances whose hostname does not contain `gitlab`.
 
 **Examples**:
 ```json
@@ -28,6 +28,16 @@ GitLab instance URL for API calls.
 ```
 
 **Note**: Must include protocol (`https://`). Do not include trailing slash.
+
+**Self-hosted hostname example**:
+
+```json
+{
+  "gitlabBlame.gitlabUrl": "https://code.company.example"
+}
+```
+
+This recognizes a remote such as `git@code.company.example:group/project.git` as GitLab. Hostnames that already contain `gitlab` are detected without this setting.
 
 ---
 
@@ -101,7 +111,7 @@ Cache time-to-live for MR lookups.
 | Property | Value |
 |----------|-------|
 | Type | `string` (enum) |
-| Default | `"inline"` |
+| Default | `"both"` |
 | Allowed Values | `"hover"`, `"inline"`, `"both"` |
 | Scope | User/Workspace |
 
@@ -109,7 +119,7 @@ How to display Merge Request/Pull Request information.
 
 **Display Modes**:
 - `hover`: Show MR/PR links only in hover tooltips
-- `inline`: Show MR/PR links as end-of-line decorations (default)
+- `inline`: Show MR/PR links as end-of-line decorations
 - `both`: Show both inline annotations and hover tooltips
 
 **Examples**:
@@ -139,6 +149,10 @@ How to display Merge Request/Pull Request information.
 - Inline annotations only show for lines with associated MR/PR (not all lines)
 - Hovering over inline annotation shows tooltip with full MR/PR details
 - Changing display mode requires window reload to apply changes
+- In `hover` or `both` mode, if no MR/PR is found, the hover shows `**Commit**: [<short sha>](url)` for the commit page
+- The commit fallback is constructed locally: GitLab uses `/<project>/-/commit/<sha>`, GitHub uses `/<project>/commit/<sha>`
+- In `inline`-only mode there is no hover provider, so the commit fallback is not shown
+- The commit fallback is still shown when the token is missing, the API fails, or the MR lookup is otherwise unavailable; a valid GitLab/GitHub remote is required
 
 **Performance**:
 - Inline mode uses batch fetching for better performance

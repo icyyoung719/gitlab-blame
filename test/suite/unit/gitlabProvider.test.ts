@@ -159,6 +159,87 @@ suite("GitLabProvider", () => {
         false,
       );
     });
+
+    test("recognizes a configured host without 'gitlab' in its name (SSH)", () => {
+      gitLabProvider.setHostUrl("https://code.company.example");
+
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "git@code.company.example:arch-platform/pc/nova.git",
+        ),
+        true,
+      );
+    });
+
+    test("recognizes a configured HTTPS host with a port", () => {
+      gitLabProvider.setHostUrl("https://code.company.example");
+
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "https://code.company.example:8443/arch-platform/pc/nova.git",
+        ),
+        true,
+      );
+    });
+
+    test("does not match an unrelated host", () => {
+      gitLabProvider.setHostUrl("https://code.company.example");
+
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "git@source.company.example:arch-platform/pc/nova.git",
+        ),
+        false,
+      );
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "git@git.other.example:arch-platform/pc/nova.git",
+        ),
+        false,
+      );
+    });
+
+    test("picks up a changed host URL", () => {
+      gitLabProvider.setHostUrl("https://code.company.example");
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "git@code.company.example:arch-platform/pc/nova.git",
+        ),
+        true,
+      );
+
+      gitLabProvider.setHostUrl("https://other.company.example");
+      assert.strictEqual(
+        gitLabProvider.isProviderUrl(
+          "git@code.company.example:arch-platform/pc/nova.git",
+        ),
+        false,
+      );
+    });
+
+    test("handles an invalid configured host URL", () => {
+      const provider = new GitLabProvider("not-a-url");
+
+      assert.strictEqual(
+        provider.isProviderUrl("git@code.company.example:group/project.git"),
+        false,
+      );
+    });
+
+    test("parses a remote from the configured host", () => {
+      gitLabProvider.setHostUrl("https://code.company.example");
+
+      assert.deepStrictEqual(
+        gitLabProvider.parseRemoteUrl(
+          "git@code.company.example:arch-platform/pc/nova.git",
+        ),
+        {
+          host: "https://code.company.example",
+          projectPath: "arch-platform/pc/nova",
+          provider: VCS_PROVIDERS.GITLAB,
+        },
+      );
+    });
   });
 
   suite("getMergeRequestForCommit", () => {

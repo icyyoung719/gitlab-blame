@@ -20,20 +20,21 @@ Instantly see which Merge Request or Pull Request introduced any line of code - 
 
 **The Problem**: Git blame shows who changed code and when, but not **why** - the context behind the change lives in Merge Requests (GitLab) or Pull Requests (GitHub).
 
-**The Solution**: This extension adds clickable MR/PR links directly to VS Code's blame hovers.
+**The Solution**: This extension adds clickable MR/PR links directly to VS Code's blame hovers, and falls back to the commit page when no MR/PR exists.
 
 **The Benefit**: Navigate from code → discussion/review/approval in one click. Understand the full context of any change without leaving your editor.
 
 ## ✨ Features
 
 - 🔗 **Direct MR/PR Links** - Click to open in browser from blame hover or inline annotations
+- 🧭 **Commit Page Fallback** - If a commit has no associated MR/PR, the hover links to its commit page
 - 📊 **Change Statistics** - See additions, deletions, and file counts in hover (lazy-loaded for performance)
 - 📍 **Inline Annotations** - Show MR/PR links at end-of-line - configurable display modes
 - 🌍 **Multi-Provider** - Works with **GitLab** and **GitHub** (including self-hosted/Enterprise)
 - 🚀 **Smart Caching** - TTL-based caching with auto-invalidation on git operations
 - 🔒 **Secure Tokens** - Encrypted storage via VS Code SecretStorage
 - ⚡ **Zero Dependencies** - Small bundle, fast activation, native APIs only
-- 🎯 **Auto-Detection** - Automatically detects GitLab or GitHub from your git remote
+- 🎯 **Auto-Detection** - Automatically detects GitLab or GitHub from your git remote; self-hosted GitLab hosts without "gitlab" in their name work after setting `gitlabBlame.gitlabUrl`
 
 ## 📦 Installation
 
@@ -110,8 +111,8 @@ Configure in VS Code settings (`settings.json`):
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `gitlabBlame.displayMode` | `inline` | How to display MR/PR info: `hover` (tooltip only), `inline` (end-of-line annotations), or `both` |
-| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL |
+| `gitlabBlame.displayMode` | `both` | How to display MR/PR info: `hover` (tooltip only), `inline` (end-of-line annotations), or `both` |
+| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout in seconds (0 to disable) |
 
@@ -121,6 +122,15 @@ Configure in VS Code settings (`settings.json`):
   "gitlabBlame.gitlabUrl": "https://gitlab.mycompany.com"
 }
 ```
+
+**Self-hosted GitLab with a hostname that doesn't contain `gitlab`**:
+```json
+{
+  "gitlabBlame.gitlabUrl": "https://code.company.example"
+}
+```
+
+With this setting, a remote such as `git@code.company.example:team/project.git` is recognized as GitLab and gets both MR links and commit fallback links.
 
 **Example for GitHub Enterprise**:
 ```json
@@ -147,12 +157,15 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 - **SSH**: `git@gitlab.com:group/project.git`
 - **HTTPS**: `https://gitlab.com/group/project.git`
 - **Nested groups**: `group/subgroup/project.git`
+- **Custom hostname**: configure `gitlabBlame.gitlabUrl` (for example `https://code.company.example`) so remotes from that host are recognized as GitLab
 
 ### GitHub
 - **SSH**: `git@github.com:owner/repo.git`
 - **HTTPS**: `https://github.com/owner/repo.git`
 
 **Note**: The extension uses the `origin` remote only.
+
+**Hover integration**: the default `displayMode` is `both`: inline MR/PR markers plus hover content that VS Code merges with the built-in blame hover. Set it to `hover` to omit the inline marker. In `inline`-only mode there is no hover provider and therefore no commit fallback.
 
 ## ❓ FAQ
 
@@ -172,6 +185,8 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 }
 ```
 
+For a self-hosted GitLab hostname that does not contain `gitlab`, `gitlabBlame.gitlabUrl` is required for detection.
+
 ### Will this slow down my editor?
 
 **No.** The extension:
@@ -186,9 +201,9 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 **Common causes**:
 
 1. **No token configured** → Run `Git Blame: Set Personal Access Token`
-2. **Commit not in any MR/PR** → Direct commits to main won't have links
+2. **Commit not in any MR/PR** → The hover shows the commit page link instead; no MR link is expected
 3. **Stale cache** → Run `Git Blame: Clear Cache`
-4. **Wrong remote format** → Run `git remote -v` to verify URL
+4. **Wrong remote format or unconfigured self-hosted host** → Run `git remote -v` to verify the URL, and set `gitlabBlame.gitlabUrl` for a GitLab host that does not contain `gitlab`
 
 Use `Git Blame: Show Status` to check token and configuration.
 

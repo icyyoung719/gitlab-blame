@@ -61,7 +61,16 @@ export class GitLabProvider implements IVcsProvider {
   }
 
   isProviderUrl(remoteUrl: string): boolean {
-    return isGitLabRemote(remoteUrl);
+    if (isGitLabRemote(remoteUrl)) {
+      return true;
+    }
+
+    const hostname = this.extractHostname(remoteUrl);
+    if (!hostname) {
+      return false;
+    }
+
+    return hostname.toLowerCase() === this.getConfiguredHost().toLowerCase();
   }
 
   async getMergeRequestForCommit(
@@ -211,6 +220,35 @@ export class GitLabProvider implements IVcsProvider {
       mergedAt: mr.merged_at,
       state: mr.state,
     };
+  }
+
+  /**
+   * Extract the hostname from a git remote URL.
+   * Self-hosted GitLab hosts do not have to contain "gitlab" in their hostname.
+   */
+  private extractHostname(remoteUrl: string): string | null {
+    // SSH: git@hostname:path -> extract hostname
+    const sshMatch = remoteUrl.match(/^git@([^:]+):/);
+    if (sshMatch) {
+      return sshMatch[1];
+    }
+
+    try {
+      return new URL(remoteUrl).hostname;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Get the hostname from the configured GitLab instance URL.
+   */
+  private getConfiguredHost(): string {
+    try {
+      return new URL(this.hostUrl).hostname;
+    } catch {
+      return "";
+    }
   }
 
   /**

@@ -12,6 +12,7 @@ import {
 import { logger } from "@services/ErrorLogger";
 import { GitService } from "@services/GitService";
 import { VcsProviderFactory } from "@services/VcsProviderFactory";
+import { buildCommitUrl } from "@utils/commitUrl";
 
 /**
  * Callback for handling VCS errors with UI
@@ -69,8 +70,8 @@ export class BlameHoverProvider
   }
 
   /**
-   * Build the hover content with MR link only
-   * Returns null if no MR found and not loading (suppress hover)
+   * Build the hover content with an MR link, falling back to the commit page.
+   * Returns null when there is neither content nor a pending request.
    */
   private async buildHoverContent(
     uri: vscode.Uri,
@@ -89,11 +90,27 @@ export class BlameHoverProvider
     const provider = remoteUrl
       ? this.vcsProviderFactory.detectProvider(remoteUrl)
       : undefined;
+    const remoteInfo =
+      provider && remoteUrl ? provider.parseRemoteUrl(remoteUrl) : null;
+    const commitUrl =
+      provider && remoteInfo
+        ? buildCommitUrl(
+            provider.id,
+            remoteInfo.host,
+            remoteInfo.projectPath,
+            blameInfo.sha,
+          )
+        : undefined;
 
     const content = this.hoverContentService.formatRichHoverContent(
       mrResult.mr,
       provider?.id as VcsProviderId | undefined,
-      { loading: mrResult.loading, statsLoading: mrResult.statsLoading },
+      {
+        loading: mrResult.loading,
+        statsLoading: mrResult.statsLoading,
+        commitUrl,
+        commitSha: blameInfo.sha,
+      },
     );
 
     if (!content) {

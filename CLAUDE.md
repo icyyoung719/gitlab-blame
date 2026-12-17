@@ -244,8 +244,8 @@ test(gitlab): add edge case for nested groups
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `gitlabBlame.displayMode` | `inline` | How to display MR/PR info: `hover`, `inline`, or `both` |
-| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL |
+| `gitlabBlame.displayMode` | `both` | How to display MR/PR info: `hover`, `inline`, or `both` |
+| `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub URL (auto-converted to API URL) |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout (seconds) |
 
@@ -535,5 +535,6 @@ Extract to a well-named method:
   - Separate token storage per provider
   - Provider-specific cache keys prevent collisions
 - Supports nested GitLab groups and self-hosted instances (GitLab/GitHub Enterprise)
+- Self-hosted GitLab hosts without "gitlab" in the hostname are recognized when `gitlabBlame.gitlabUrl` matches; hover falls back to a locally built commit page link when no MR exists
 - **Known Limitation**: Extension only uses `origin` remote (not other remotes)
 - Future: Bitbucket provider (see `ref/multi-provider.md`)

@@ -203,6 +203,66 @@ suite("HoverContentService", () => {
       assert.strictEqual(result, "");
     });
 
+    test("returns a commit fallback link when no MR is available", () => {
+      const result = hoverContentService.formatRichHoverContent(
+        null,
+        VCS_PROVIDERS.GITLAB,
+        {
+          commitUrl:
+            "https://code.company.example/group/project/-/commit/3ac903efb1d28bf61c045449720169ebc1804a13",
+          commitSha: "3ac903efb1d28bf61c045449720169ebc1804a13",
+        },
+      );
+
+      assert.strictEqual(
+        result,
+        "**Commit**: [3ac903e](https://code.company.example/group/project/-/commit/3ac903efb1d28bf61c045449720169ebc1804a13)",
+      );
+      assert.ok(!result.includes("Merge Request"));
+    });
+
+    test("uses a generic commit link label without a SHA", () => {
+      const result = hoverContentService.formatRichHoverContent(
+        null,
+        VCS_PROVIDERS.GITLAB,
+        { commitUrl: "https://code.company.example/group/project/-/commit/abc" },
+      );
+
+      assert.strictEqual(
+        result,
+        "**Commit**: [View commit](https://code.company.example/group/project/-/commit/abc)",
+      );
+    });
+
+    test("prefers the MR link over the commit fallback", () => {
+      const result = hoverContentService.formatRichHoverContent(
+        sampleMR,
+        VCS_PROVIDERS.GITLAB,
+        {
+          commitUrl:
+            "https://code.company.example/group/project/-/commit/3ac903efb1d28bf61c045449720169ebc1804a13",
+          commitSha: "3ac903efb1d28bf61c045449720169ebc1804a13",
+        },
+      );
+
+      assert.ok(result.includes("**Merge Request**"));
+      assert.ok(!result.includes("**Commit**"));
+    });
+
+    test("shows loading instead of the commit fallback while request is pending", () => {
+      const result = hoverContentService.formatRichHoverContent(
+        null,
+        VCS_PROVIDERS.GITLAB,
+        {
+          loading: true,
+          commitUrl:
+            "https://code.company.example/group/project/-/commit/3ac903efb1d28bf61c045449720169ebc1804a13",
+        },
+      );
+
+      assert.strictEqual(result, "*Loading merge request...*");
+    });
+
     test("truncates long MR titles", () => {
       const longTitleMR: MergeRequest = {
         iid: 123,

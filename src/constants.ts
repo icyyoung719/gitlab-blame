@@ -34,7 +34,7 @@ export const DEFAULTS = {
   GITLAB_URL: "https://gitlab.com",
   GITHUB_URL: "https://github.com",
   CACHE_TTL_SECONDS: 3600,
-  DISPLAY_MODE: "inline",
+  DISPLAY_MODE: "both",
 } as const;
 
 /**

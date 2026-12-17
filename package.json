@@ -1,7 +1,7 @@
 {
   "name": "gitlab-blame",
   "displayName": "Git Blame MR/PR Link",
-  "description": "Add Merge Request/Pull Request links to git blame hovers for GitLab and GitHub",
+  "description": "Add Merge Request/Pull Request links and commit fallbacks to git blame hovers for GitLab and GitHub",
   "version": "1.6.0",
   "publisher": "sebastien-dev",
   "license": "MIT",
@@ -73,7 +73,7 @@
         "gitlabBlame.gitlabUrl": {
           "type": "string",
           "default": "https://gitlab.com",
-          "description": "GitLab instance URL (e.g., https://gitlab.enterprise.net)"
+          "description": "GitLab instance URL (e.g., https://gitlab.enterprise.net or https://code.company.example). Also used to recognize self-hosted GitLab hosts that do not contain 'gitlab'."
         },
         "gitlabBlame.githubUrl": {
           "type": "string",
@@ -93,11 +93,11 @@
             "both"
           ],
           "enumDescriptions": [
-            "Show MR/PR links only on hover",
+            "Show MR/PR links and the commit fallback only on hover",
             "Show MR/PR links inline (end-of-line decorations)",
             "Show both inline annotations and hover tooltips"
           ],
-          "default": "inline",
+          "default": "both",
           "description": "How to display Merge Request/Pull Request information"
         }
       }

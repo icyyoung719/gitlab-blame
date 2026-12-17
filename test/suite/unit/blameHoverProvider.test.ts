@@ -579,7 +579,7 @@ suite("BlameHoverProvider", () => {
       assert.ok(markdown.value.includes("Test MR"));
     });
 
-    test("returns null when commit has no MR (hover suppressed)", async () => {
+    test("returns null when commit has no MR and no commit fallback URL", async () => {
       mockGitService.getBlameForLine.resolves(testBlameInfo);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(null); // Cached as "no MR"
@@ -592,6 +592,91 @@ suite("BlameHoverProvider", () => {
       );
 
       assert.strictEqual(result, null);
+    });
+
+    test("returns a commit fallback hover when commit has no MR", async () => {
+      mockGitService.getBlameForLine.resolves(testBlameInfo);
+      mockGitService.getRemoteUrl.returns(
+        "git@code.company.example:arch-platform/pc/nova.git",
+      );
+      mockCacheService.get.returns(null);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "arch-platform/pc/nova",
+        host: "https://code.company.example",
+        provider: "gitlab",
+      });
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.ok(result);
+      const markdown = result.contents[0] as vscode.MarkdownString;
+      assert.ok(markdown.value.includes("**Commit**"));
+      assert.ok(markdown.value.includes("[abc123d]"));
+      assert.ok(
+        markdown.value.includes(
+          "https://code.company.example/arch-platform/pc/nova/-/commit/abc123def456",
+        ),
+      );
+      assert.ok(!markdown.value.includes("Merge Request"));
+    });
+
+    test("returns commit fallback when no token is configured", async () => {
+      mockGitService.getBlameForLine.resolves(testBlameInfo);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockCacheService.get.returns(undefined);
+      mockVcsProvider.hasToken.returns(false);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "group/project",
+        host: "https://gitlab.com",
+        provider: "gitlab",
+      });
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.ok(result);
+      const markdown = result.contents[0] as vscode.MarkdownString;
+      assert.ok(
+        markdown.value.includes(
+          "https://gitlab.com/group/project/-/commit/abc123def456",
+        ),
+      );
+      assert.strictEqual(
+        mockVcsProvider.getMergeRequestForCommit.called,
+        false,
+      );
+    });
+
+    test("prefers the MR hover over the commit fallback", async () => {
+      mockGitService.getBlameForLine.resolves(testBlameInfo);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockCacheService.get.returns(sampleMR);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "group/project",
+        host: "https://gitlab.com",
+        provider: "gitlab",
+      });
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.ok(result);
+      const markdown = result.contents[0] as vscode.MarkdownString;
+      assert.ok(markdown.value.includes("**Merge Request**"));
+      assert.ok(!markdown.value.includes("**Commit**"));
     });
 
     test("returns null when no blame info available", async () => {

@@ -463,6 +463,8 @@ interface IHoverContentService {
 interface RichHoverContentOptions {
   loading?: boolean;       // Whether MR data is still loading
   statsLoading?: boolean;  // Whether stats are being fetched in background
+  commitUrl?: string;      // Commit page URL used when no MR is available
+  commitSha?: string;      // SHA used as the commit link label (first 7 characters)
 }
 ```
 
@@ -508,14 +510,14 @@ hoverContentService.escapeMarkdown("Fix *bold* issue");
 
 #### `formatRichHoverContent(mr, providerId, options?): string`
 
-Format hover content with MR link only.
+Format hover content with an MR link or the commit fallback link.
 
 **Parameters**:
 - `mr`: Merge request data (or `null` if no MR)
 - `providerId`: Provider ID for MR link prefix (can be `undefined`)
-- `options`: Optional loading state
+- `options`: Optional loading state and commit fallback (`commitUrl`, `commitSha`)
 
-**Returns**: Markdown string, or empty string if no MR and not loading.
+**Returns**: Markdown string, or empty string if no MR, no commit fallback, and not loading.
 
 **Example**:
 ```typescript
@@ -533,7 +535,8 @@ const content = hoverContentService.formatRichHoverContent(
 - With MR + stats (GitLab): Shows MR link + `\n\n$(diff) 42 changes`
 - With MR + statsLoading: Shows MR link + `\n\n*Loading stats...*`
 - Loading state: Shows `*Loading merge request...*`
-- No MR: Returns empty string (caller should suppress hover)
+- No MR with `commitUrl`: Shows `**Commit**: [<short sha>](<url>)`; the MR link takes precedence when an MR exists
+- No MR and no fallback: Returns empty string (caller should suppress hover)
 
 ### Usage
 

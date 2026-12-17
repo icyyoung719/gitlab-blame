@@ -94,10 +94,9 @@ Heuristic check if a URL appears to be a GitLab remote.
 
 **Detection Logic**:
 1. If URL contains "gitlab" (case-insensitive) → `true`
-2. If URL parses successfully → `true` (could be self-hosted GitLab)
-3. Otherwise → `false`
+2. Otherwise → `false`
 
-**Note**: This is intentionally permissive. Actual validation happens when the GitLab API is called.
+**Note**: This helper only checks the hostname. `GitLabProvider.isProviderUrl` additionally matches the remote hostname against the configured `gitlabBlame.gitlabUrl`, so self-hosted GitLab hosts without `gitlab` in their name are supported after configuration.
 
 **Example**:
 
@@ -106,10 +105,38 @@ isGitLabRemote('git@gitlab.com:group/project.git');
 // => true
 
 isGitLabRemote('git@my-server.com:group/project.git');
-// => true (could be self-hosted GitLab)
+// => false (configure gitlabBlame.gitlabUrl for this host)
 
 isGitLabRemote('not a url');
 // => false
+```
+
+---
+
+#### `buildCommitUrl(providerId, hostUrl, projectPath, commitSha): string | undefined`
+
+Build the browser URL for a commit from parsed remote information. This is used as the hover fallback when a commit has no associated MR/PR, without an extra API request.
+
+**Parameters**:
+- `providerId`: VCS provider identifier (`"gitlab"` or `"github"`)
+- `hostUrl`: Provider web URL, for example `https://code.company.example`
+- `projectPath`: Project path, for example `group/subgroup/project`
+- `commitSha`: Full commit SHA
+
+**Returns**: The commit page URL, or `undefined` when the provider is unsupported or required parts are empty.
+
+**URL formats**:
+- GitLab: `<host>/<project>/-/commit/<sha>`
+- GitHub: `<host>/<project>/commit/<sha>`
+
+```typescript
+buildCommitUrl(
+  'gitlab',
+  'https://code.company.example',
+  'group/project',
+  '3ac903efb1d28bf61c045449720169ebc1804a13',
+);
+// => 'https://code.company.example/group/project/-/commit/3ac903efb1d28bf61c045449720169ebc1804a13'
 ```
 
 ---

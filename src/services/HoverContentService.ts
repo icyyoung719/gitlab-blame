@@ -83,8 +83,18 @@ export class HoverContentService implements IHoverContentService {
   }
 
   /**
-   * Format hover content with MR link and optional stats
-   * Returns empty string if no MR and not loading (caller should suppress hover)
+   * Format a fallback link for a commit when no MR/PR is associated with it.
+   */
+  private formatCommitLink(commitSha: string | undefined, commitUrl: string): string {
+    const label = commitSha
+      ? this.escapeMarkdown(commitSha.slice(0, UI_CONSTANTS.SHORT_SHA_LENGTH))
+      : "View commit";
+    return `**Commit**: [${label}](${commitUrl})`;
+  }
+
+  /**
+   * Format hover content with an MR link or the commit fallback link.
+   * The commit link is only used when no MR/PR is available.
    */
   formatRichHoverContent(
     mr: MergeRequest | null,
@@ -111,6 +121,10 @@ export class HoverContentService implements IHoverContentService {
 
     if (loading) {
       return `*Loading merge request...*`;
+    }
+
+    if (options.commitUrl) {
+      return this.formatCommitLink(options.commitSha, options.commitUrl);
     }
 
     return "";

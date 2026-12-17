@@ -8,10 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Commit page fallback in the hover when a commit has no associated MR/PR (`/-/commit/<sha>` for GitLab, `/commit/<sha>` for GitHub)
+- Tests for configured GitLab hosts without "gitlab" in the hostname and for the commit fallback
+- `buildCommitUrl()` utility for locally building commit page URLs
 
 ### Changed
+- Default `gitlabBlame.displayMode` is now `both`, so hover links are added to the built-in blame hover out of the box
+- `gitlabBlame.gitlabUrl` now also recognizes self-hosted GitLab remotes whose hostname does not contain "gitlab"
 
 ### Fixed
+- Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance
+- Hover no longer stays empty when the MR lookup is unavailable for a recognized commit; it shows the commit page link
 
 ### Security
 

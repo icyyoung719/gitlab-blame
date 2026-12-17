@@ -9,6 +9,10 @@ export interface RichHoverContentOptions {
   loading?: boolean;
   /** Whether MR stats are still loading (show loading indicator for stats only) */
   statsLoading?: boolean;
+  /** Browser URL for the commit, shown when no MR/PR is available */
+  commitUrl?: string;
+  /** Commit SHA used as the fallback link label */
+  commitSha?: string;
 }
 
 /**
@@ -17,12 +21,12 @@ export interface RichHoverContentOptions {
  */
 export interface IHoverContentService {
   /**
-   * Format hover content with MR link only
-   * Returns empty string if no MR and not loading (caller should suppress hover)
+   * Format hover content with an MR link or the commit fallback link
+   * Returns empty string if neither is available and not loading
    * @param mr The merge request data (or null if no MR)
    * @param providerId Provider ID for MR link prefix
-   * @param options Optional loading state
-   * @returns Formatted markdown string, or empty string if no content
+   * @param options Optional loading state and commit fallback
+   * @returns Formatted markdown string, or empty string when there is no content
    */
   formatRichHoverContent(
     mr: MergeRequest | null,
