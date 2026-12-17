@@ -48,6 +48,39 @@ suite("GitService", () => {
       return `${sha} (${paddedAuthor} ${date} ${time} ${tz} ${lineNum.toString().padStart(3)}) ${content}`;
     }
 
+    test("parses CRLF blame output (Windows CRLF file)", () => {
+      const output =
+        [
+          blameLine(
+            SHA1,
+            "John Doe",
+            "2024-01-01",
+            "00:00:00",
+            "+0000",
+            1,
+            "const x = 1;",
+          ),
+          blameLine(
+            SHA2,
+            "Jane Smith",
+            "2024-01-02",
+            "11:00:00",
+            "+0000",
+            2,
+            "const y = 2;",
+          ),
+        ].join("\r\n") + "\r\n";
+
+      const result = parseBlameOutput(output);
+
+      assert.strictEqual(result.size, 2);
+      const line1 = result.get(1) as { sha: string };
+      const line2 = result.get(2) as { sha: string; author: string };
+      assert.strictEqual(line1.sha, SHA1);
+      assert.strictEqual(line2.sha, SHA2);
+      assert.strictEqual(line2.author, "Jane Smith");
+    });
+
     test("parses single line blame output", () => {
       const output = blameLine(
         SHA1,

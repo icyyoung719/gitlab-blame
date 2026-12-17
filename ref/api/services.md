@@ -50,6 +50,8 @@ Get the Git repository for a file.
 
 Get blame info for a specific line.
 
+Blame output parsing handles both LF and Windows CRLF files. A trailing `\r` would otherwise break the complete-line blame regex and make every line of a CRLF file appear to have no blame.
+
 **Parameters**:
 - `uri`: File URI
 - `line`: 0-based line number

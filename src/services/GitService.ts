@@ -205,7 +205,9 @@ export class GitService {
    */
   private parseBlameOutput(output: string): Map<number, BlameInfo> {
     const result = new Map<number, BlameInfo>();
-    const lines = output.split("\n");
+    // Keep parsing on Windows files: git blame emits CRLF line endings when the
+    // blamed file uses CRLF, and a trailing \r would break the complete-line regex.
+    const lines = output.split(/\r?\n/);
 
     for (const line of lines) {
       const match = line.match(GIT_BLAME_PATTERNS.STANDARD_FORMAT);

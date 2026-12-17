@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hover no longer stays empty when the MR lookup is unavailable for a recognized commit; it shows the commit page link
 - Hover does no blame work in a repository whose remote is not recognized as GitLab/GitHub, avoiding unnecessary `git blame` calls in large unrelated workspaces
 - Consecutive hovers in the same document re-use the parsed blame result for the current document version and HEAD
+- Git blame parsing now handles CRLF files correctly (previously Windows CRLF files produced no hover link)
 
 ### Security
 
