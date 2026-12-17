@@ -213,6 +213,7 @@ export class BlameDecorationProvider {
     const blameInfo = await this.gitService.getBlameForLine(
       document.uri,
       activeLine,
+      document.version,
     );
     if (!blameInfo) {
       return;

@@ -111,7 +111,7 @@ Configure in VS Code settings (`settings.json`):
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `gitlabBlame.displayMode` | `both` | How to display MR/PR info: `hover` (tooltip only), `inline` (end-of-line annotations), or `both` |
+| `gitlabBlame.displayMode` | `hover` | How to display MR/PR info: `hover` (tooltip only), `inline` (end-of-line annotations), or `both` |
 | `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout in seconds (0 to disable) |
@@ -165,7 +165,7 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 
 **Note**: The extension uses the `origin` remote only.
 
-**Hover integration**: the default `displayMode` is `both`: inline MR/PR markers plus hover content that VS Code merges with the built-in blame hover. Set it to `hover` to omit the inline marker. In `inline`-only mode there is no hover provider and therefore no commit fallback.
+**Hover integration**: the default `displayMode` is `hover`: MR/PR links and the commit fallback are added to the hover that VS Code merges with the built-in blame hover, without inline markers. Set it to `both` if you also want the `!123` / `#456` inline annotations. In `inline`-only mode there is no hover provider and therefore no commit fallback.
 
 ## ❓ FAQ
 

@@ -681,6 +681,7 @@ suite("BlameHoverProvider", () => {
 
     test("returns null when no blame info available", async () => {
       mockGitService.getBlameForLine.resolves(undefined);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       const token = createMockCancellationToken();
 
       const result = await blameHoverProvider.provideHover(
@@ -694,6 +695,7 @@ suite("BlameHoverProvider", () => {
 
     test("returns null when cancellation requested before hover build", async () => {
       mockGitService.getBlameForLine.resolves(testBlameInfo);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       const token = createMockCancellationToken(true); // Already cancelled
 
       const result = await blameHoverProvider.provideHover(
@@ -703,6 +705,40 @@ suite("BlameHoverProvider", () => {
       );
 
       assert.strictEqual(result, null);
+    });
+
+    test("returns null without running git blame when no remote exists", async () => {
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.strictEqual(result, null);
+      assert.strictEqual(mockGitService.getBlameForLine.called, false);
+      assert.strictEqual(
+        mockVcsProviderFactory.detectProvider.called,
+        false,
+      );
+    });
+
+    test("returns null without running git blame when the provider is unknown", async () => {
+      mockGitService.getRemoteUrl.returns(
+        "git@source.company.example:group/project.git",
+      );
+      mockVcsProviderFactory.detectProvider.returns(undefined);
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.strictEqual(result, null);
+      assert.strictEqual(mockGitService.getBlameForLine.called, false);
     });
 
     test("includes loading state when MR fetch is pending", async () => {

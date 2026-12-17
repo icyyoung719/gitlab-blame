@@ -111,7 +111,7 @@ Cache time-to-live for MR lookups.
 | Property | Value |
 |----------|-------|
 | Type | `string` (enum) |
-| Default | `"both"` |
+| Default | `"hover"` |
 | Allowed Values | `"hover"`, `"inline"`, `"both"` |
 | Scope | User/Workspace |
 

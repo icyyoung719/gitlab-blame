@@ -244,7 +244,7 @@ test(gitlab): add edge case for nested groups
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `gitlabBlame.displayMode` | `both` | How to display MR/PR info: `hover`, `inline`, or `both` |
+| `gitlabBlame.displayMode` | `hover` | How to display MR/PR info: `hover`, `inline`, or `both` |
 | `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub URL (auto-converted to API URL) |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout (seconds) |

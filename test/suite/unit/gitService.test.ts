@@ -491,6 +491,79 @@ abc123def (another.user     2025-08-15 10:30:00 +0000   3) } from 'module';`;
     });
   });
 
+  suite("getBlameForLine - caching", () => {
+    const testUri = vscode.Uri.file("/test/file.ts");
+    const blameOutput = [
+      "a1b2c3d4e (John Doe        2024-01-01 10:00:00 +0000   1) line 1",
+      "b2c3d4e5f (Jane Smith      2024-01-02 11:00:00 +0000   2) line 2",
+      "c3d4e5f6a (Bob Johnson     2024-01-03 12:00:00 +0000   3) line 3",
+    ].join("\n");
+
+    let blameStub: sinon.SinonStub;
+    let mockRepo: {
+      blame: sinon.SinonStub;
+      state: { HEAD: { commit?: string } | undefined };
+    };
+
+    setup(() => {
+      blameStub = sinon.stub().resolves(blameOutput);
+      mockRepo = {
+        blame: blameStub,
+        state: { HEAD: { commit: "head-1" } },
+      };
+      (gitService as unknown as { api: unknown }).api = {
+        getRepository: sinon.stub().returns(mockRepo),
+        state: "initialized",
+        onDidChangeState: sinon.stub(),
+      };
+    });
+
+    test("returns blame for the requested line", async () => {
+      const result = await gitService.getBlameForLine(testUri, 1);
+
+      assert.strictEqual(result?.sha, "b2c3d4e5f");
+      assert.strictEqual(result?.line, 2);
+    });
+
+    test("reuses blame for the same document version and HEAD", async () => {
+      await gitService.getBlameForLine(testUri, 0, 1);
+      const result = await gitService.getBlameForLine(testUri, 1, 1);
+
+      assert.strictEqual(result?.sha, "b2c3d4e5f");
+      assert.strictEqual(blameStub.callCount, 1);
+    });
+
+    test("reloads blame when the document version changes", async () => {
+      await gitService.getBlameForLine(testUri, 0, 1);
+      await gitService.getBlameForLine(testUri, 0, 2);
+
+      assert.strictEqual(blameStub.callCount, 2);
+    });
+
+    test("reloads blame when HEAD changes", async () => {
+      await gitService.getBlameForLine(testUri, 0, 1);
+      mockRepo.state.HEAD = { commit: "head-2" };
+      await gitService.getBlameForLine(testUri, 0, 1);
+
+      assert.strictEqual(blameStub.callCount, 2);
+    });
+
+    test("handles a missing HEAD", async () => {
+      mockRepo.state.HEAD = undefined;
+      await gitService.getBlameForLine(testUri, 0, 1);
+      await gitService.getBlameForLine(testUri, 1, 1);
+
+      assert.strictEqual(blameStub.callCount, 1);
+    });
+
+    test("does not cache blame without a document version", async () => {
+      await gitService.getBlameForLine(testUri, 0);
+      await gitService.getBlameForLine(testUri, 1);
+
+      assert.strictEqual(blameStub.callCount, 2);
+    });
+  });
+
   suite("getBlameForFile - PUBLIC API", () => {
     test("returns blame map for all lines in file", async () => {
       // Mock the Git API and repository

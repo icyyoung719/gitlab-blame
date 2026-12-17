@@ -97,7 +97,7 @@
             "Show MR/PR links inline (end-of-line decorations)",
             "Show both inline annotations and hover tooltips"
           ],
-          "default": "both",
+          "default": "hover",
           "description": "How to display Merge Request/Pull Request information"
         }
       }

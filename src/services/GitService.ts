@@ -32,6 +32,9 @@ const GIT_BLAME_PATTERNS = {
 export class GitService {
   private api: API | undefined;
   private initializationError: string | undefined;
+  private blameCache:
+    | { key: string; lines: Map<number, BlameInfo> }
+    | undefined;
 
   /**
    * Initialize the Git service by getting the VS Code Git extension API
@@ -116,20 +119,34 @@ export class GitService {
    * Get blame information for a specific line in a file
    * @param uri The file URI
    * @param line The line number (0-based)
+   * @param documentVersion Optional VS Code document version. When provided, the
+   * parsed blame for the latest call is reused for the same document version and HEAD.
    * @returns BlameInfo for the line, or undefined if not available
    */
   async getBlameForLine(
     uri: vscode.Uri,
     line: number,
+    documentVersion?: number,
   ): Promise<BlameInfo | undefined> {
     const repo = this.getRepository(uri);
     if (!repo) {
       return undefined;
     }
 
+    const cacheKey =
+      documentVersion === undefined
+        ? undefined
+        : `${uri.toString()}:${documentVersion}:${repo.state.HEAD?.commit ?? ""}`;
+    if (cacheKey && this.blameCache?.key === cacheKey) {
+      return this.blameCache.lines.get(line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET);
+    }
+
     try {
       const blameOutput = await repo.blame(uri.fsPath);
       const blameMap = this.parseBlameOutput(blameOutput);
+      if (cacheKey) {
+        this.blameCache = { key: cacheKey, lines: blameMap };
+      }
       return blameMap.get(line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET);
     } catch (error) {
       logger.error("Git", "Error getting blame info", error);

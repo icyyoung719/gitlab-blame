@@ -42,9 +42,17 @@ export class BlameHoverProvider
     position: vscode.Position,
     token: vscode.CancellationToken,
   ): Promise<vscode.Hover | null> {
+    // Avoid running a full-file git blame for every hover in workspaces that
+    // this extension cannot serve. Large unrelated repositories are common.
+    const remoteUrl = this.gitService.getRemoteUrl(document.uri);
+    if (!remoteUrl || !this.vcsProviderFactory.detectProvider(remoteUrl)) {
+      return null;
+    }
+
     const blameInfo = await this.gitService.getBlameForLine(
       document.uri,
       position.line,
+      document.version,
     );
 
     if (!blameInfo) {

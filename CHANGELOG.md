@@ -13,12 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `buildCommitUrl()` utility for locally building commit page URLs
 
 ### Changed
-- Default `gitlabBlame.displayMode` is now `both`, so hover links are added to the built-in blame hover out of the box
+- Default `gitlabBlame.displayMode` is now `hover`, so MR/PR links are added to the built-in blame hover without inline markers
 - `gitlabBlame.gitlabUrl` now also recognizes self-hosted GitLab remotes whose hostname does not contain "gitlab"
 
 ### Fixed
 - Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance
 - Hover no longer stays empty when the MR lookup is unavailable for a recognized commit; it shows the commit page link
+- Hover does no blame work in a repository whose remote is not recognized as GitLab/GitHub, avoiding unnecessary `git blame` calls in large unrelated workspaces
+- Consecutive hovers in the same document re-use the parsed blame result for the current document version and HEAD
 
 ### Security
 

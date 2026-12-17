@@ -46,19 +46,24 @@ Get the Git repository for a file.
 
 **Returns**: Repository object or `null` if not in a git repo.
 
-#### `getBlameForLine(uri: vscode.Uri, line: number): Promise<BlameInfo | undefined>`
+#### `getBlameForLine(uri: vscode.Uri, line: number, documentVersion?: number): Promise<BlameInfo | undefined>`
 
 Get blame info for a specific line.
 
 **Parameters**:
 - `uri`: File URI
 - `line`: 0-based line number
+- `documentVersion`: Optional VS Code document version; enables reuse of the parsed blame result for the same document version and HEAD
 
 **Returns**: `BlameInfo` object or `undefined` if unavailable.
 
 **Example**:
 ```typescript
-const blame = await gitService.getBlameForLine(document.uri, position.line);
+const blame = await gitService.getBlameForLine(
+  document.uri,
+  position.line,
+  document.version,
+);
 if (blame) {
   console.log(`Commit ${blame.sha} by ${blame.author}`);
 }
