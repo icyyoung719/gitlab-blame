@@ -1,12 +1,7 @@
 import * as vscode from "vscode";
 import { CONFIG_KEYS, DEFAULTS, TIME_CONSTANTS } from "@constants";
 import { ICacheService } from "@interfaces/ICacheService";
-import {
-  MergeRequest,
-  MergeRequestStats,
-  GitAPI,
-  Repository,
-} from "@interfaces/types";
+import { MergeRequest, MergeRequestStats } from "@interfaces/types";
 
 interface CacheEntry {
   value: MergeRequest | null;
@@ -15,7 +10,7 @@ interface CacheEntry {
 
 /**
  * Service for caching commit SHA to MR mappings
- * Implements TTL-based expiration and manual invalidation
+ * Implements TTL-based expiration; invalidation is TTL-based or manual
  */
 export class CacheService implements ICacheService {
   private cache = new Map<string, CacheEntry>();
@@ -33,25 +28,9 @@ export class CacheService implements ICacheService {
   }
 
   /**
-   * Initialize the cache service and set up git operation listeners
-   * @param gitApi The VS Code Git API for watching repository changes
+   * Initialize cache configuration listeners.
    */
-  initialize(gitApi: GitAPI | undefined): void {
-    if (!gitApi) {
-      return;
-    }
-
-    // Watch for repository state changes (covers pull, fetch, checkout, etc.)
-    for (const repo of gitApi.repositories) {
-      this.watchRepository(repo);
-    }
-
-    this.disposables.push(
-      gitApi.onDidOpenRepository((repo) => {
-        this.watchRepository(repo);
-      }),
-    );
-
+  initialize(): void {
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (e.affectsConfiguration(CONFIG_KEYS.CACHE_TTL)) {
@@ -67,35 +46,31 @@ export class CacheService implements ICacheService {
   }
 
   /**
-   * Watch a repository for state changes that should invalidate the cache
+   * Create a cache key from provider ID, repository scope and commit SHA.
+   * The scope prevents identical commit SHAs in different repositories from
+   * sharing an MR result; the provider ID prevents GitLab/GitHub collisions.
    */
-  private watchRepository(repo: Repository): void {
-    this.disposables.push(
-      repo.state.onDidChange(() => {
-        // Repository state changed (could be pull, fetch, checkout, commit, etc.)
-        // Invalidate cache to ensure fresh data
-        this.clear();
-      }),
-    );
-  }
-
-  /**
-   * Create a cache key from provider ID and commit SHA
-   * Format: {providerId}:{sha}
-   * This prevents cache collisions when the same SHA exists in multiple providers
-   */
-  private getCacheKey(providerId: string, sha: string): string {
-    return `${providerId}:${sha}`;
+  private getCacheKey(
+    providerId: string,
+    sha: string,
+    scope?: string,
+  ): string {
+    return `${providerId}:${scope ?? ""}:${sha}`;
   }
 
   /**
    * Get a cached MR for a commit SHA
    * @param providerId The VCS provider ID (e.g., 'gitlab', 'github')
    * @param sha The commit SHA
+   * @param scope Optional repository scope (host and project path)
    * @returns The cached MR, null if cached as "no MR", or undefined if not in cache
    */
-  get(providerId: string, sha: string): MergeRequest | null | undefined {
-    const key = this.getCacheKey(providerId, sha);
+  get(
+    providerId: string,
+    sha: string,
+    scope?: string,
+  ): MergeRequest | null | undefined {
+    const key = this.getCacheKey(providerId, sha, scope);
     const entry = this.cache.get(key);
 
     if (!entry) {
@@ -115,14 +90,20 @@ export class CacheService implements ICacheService {
    * @param providerId The VCS provider ID (e.g., 'gitlab', 'github')
    * @param sha The commit SHA
    * @param mr The MR to cache, or null if no MR was found
+   * @param scope Optional repository scope (host and project path)
    */
-  set(providerId: string, sha: string, mr: MergeRequest | null): void {
+  set(
+    providerId: string,
+    sha: string,
+    mr: MergeRequest | null,
+    scope?: string,
+  ): void {
     // Don't cache if TTL is 0 (caching disabled)
     if (this.ttlMs <= 0) {
       return;
     }
 
-    const key = this.getCacheKey(providerId, sha);
+    const key = this.getCacheKey(providerId, sha, scope);
     this.cache.set(key, {
       value: mr,
       expiresAt: Date.now() + this.ttlMs,
@@ -133,10 +114,11 @@ export class CacheService implements ICacheService {
    * Check if a SHA is in the cache (and not expired)
    * @param providerId The VCS provider ID (e.g., 'gitlab', 'github')
    * @param sha The commit SHA
+   * @param scope Optional repository scope (host and project path)
    * @returns true if the SHA is cached
    */
-  has(providerId: string, sha: string): boolean {
-    return this.get(providerId, sha) !== undefined;
+  has(providerId: string, sha: string, scope?: string): boolean {
+    return this.get(providerId, sha, scope) !== undefined;
   }
 
   /**
@@ -144,14 +126,16 @@ export class CacheService implements ICacheService {
    * @param providerId The VCS provider ID (e.g., 'gitlab', 'github')
    * @param sha The commit SHA
    * @param stats The stats to add to the cached MR
+   * @param scope Optional repository scope (host and project path)
    * @returns true if cache was updated, false if entry not found or expired
    */
   updateStats(
     providerId: string,
     sha: string,
     stats: MergeRequestStats,
+    scope?: string,
   ): boolean {
-    const key = this.getCacheKey(providerId, sha);
+    const key = this.getCacheKey(providerId, sha, scope);
     const entry = this.cache.get(key);
 
     if (!entry) {

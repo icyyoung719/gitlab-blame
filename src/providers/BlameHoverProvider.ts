@@ -20,6 +20,13 @@ import { buildCommitUrl } from "@utils/commitUrl";
 export type VcsErrorHandler = (error: VcsError, provider: IVcsProvider) => void;
 
 /**
+ * Identify the repository so the same SHA cannot mix MR data across repositories.
+ */
+function getCacheScope(remoteInfo: RemoteInfo): string {
+  return `${remoteInfo.host.toLowerCase()}|${remoteInfo.projectPath}`;
+}
+
+/**
  * Provides hover information for git blame with MR/PR links
  * Works with any VCS provider (GitLab, GitHub, etc.) via VcsProviderFactory
  */
@@ -152,25 +159,28 @@ export class BlameHoverProvider
       return { mr: null, loading: false, checked: false, statsLoading: false };
     }
 
-    const cached = this.cacheService.get(provider.id, sha);
+    const remoteInfo = provider.parseRemoteUrl(remoteUrl);
+    if (!remoteInfo) {
+      return { mr: null, loading: false, checked: false, statsLoading: false };
+    }
+    const scope = getCacheScope(remoteInfo);
+
+    const cached = this.cacheService.get(provider.id, sha, scope);
     if (cached !== undefined) {
       // Cache hit (could be MR or null for "no MR")
       if (cached && !cached.stats) {
-        const remoteInfo = provider.parseRemoteUrl(remoteUrl);
-        if (remoteInfo) {
-          this.triggerStatsFetch(provider, remoteInfo, cached, sha);
-          return {
-            mr: cached,
-            loading: false,
-            checked: true,
-            statsLoading: true,
-          };
-        }
+        this.triggerStatsFetch(provider, remoteInfo, cached, sha);
+        return {
+          mr: cached,
+          loading: false,
+          checked: true,
+          statsLoading: true,
+        };
       }
       return { mr: cached, loading: false, checked: true, statsLoading: false };
     }
 
-    const pendingKey = `${provider.id}:${sha}`;
+    const pendingKey = `${provider.id}:${scope}:${sha}`;
     if (this.pendingRequests.has(pendingKey)) {
       return { mr: null, loading: true, checked: false, statsLoading: false };
     }
@@ -179,17 +189,7 @@ export class BlameHoverProvider
       return { mr: null, loading: false, checked: false, statsLoading: false };
     }
 
-    const remoteInfo = provider.parseRemoteUrl(remoteUrl);
-    if (!remoteInfo) {
-      return { mr: null, loading: false, checked: false, statsLoading: false };
-    }
-
-    const requestPromise = this.fetchAndCacheMR(
-      provider,
-      remoteInfo.projectPath,
-      sha,
-      remoteInfo.host,
-    );
+    const requestPromise = this.fetchAndCacheMR(provider, remoteInfo, sha);
     this.pendingRequests.set(pendingKey, requestPromise);
 
     try {
@@ -230,7 +230,8 @@ export class BlameHoverProvider
     mr: MergeRequest,
     sha: string,
   ): void {
-    const statsKey = `${provider.id}:stats:${sha}`;
+    const scope = getCacheScope(remoteInfo);
+    const statsKey = `${provider.id}:${scope}:stats:${sha}`;
 
     if (this.pendingStatsRequests.has(statsKey)) {
       return;
@@ -242,7 +243,7 @@ export class BlameHoverProvider
       .getMergeRequestStats(remoteInfo.projectPath, mr.iid, remoteInfo.host)
       .then((result) => {
         if (result.success && result.data) {
-          this.cacheService.updateStats(provider.id, sha, result.data);
+          this.cacheService.updateStats(provider.id, sha, result.data, scope);
         }
       })
       .catch((error: unknown) => {
@@ -268,14 +269,14 @@ export class BlameHoverProvider
    */
   private async fetchAndCacheMR(
     provider: IVcsProvider,
-    projectPath: string,
+    remoteInfo: RemoteInfo,
     sha: string,
-    host: string,
   ): Promise<MergeRequest | null> {
+    const scope = getCacheScope(remoteInfo);
     const result = await provider.getMergeRequestForCommit(
-      projectPath,
+      remoteInfo.projectPath,
       sha,
-      host,
+      remoteInfo.host,
     );
 
     if (!result.success && result.error) {
@@ -283,12 +284,12 @@ export class BlameHoverProvider
         this.onVcsError(result.error, provider);
       }
       // Cache null to avoid repeated errors
-      this.cacheService.set(provider.id, sha, null);
+      this.cacheService.set(provider.id, sha, null, scope);
       return null;
     }
 
     const mr = result.data ?? null;
-    this.cacheService.set(provider.id, sha, mr);
+    this.cacheService.set(provider.id, sha, mr, scope);
     return mr;
   }
 }

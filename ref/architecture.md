@@ -147,12 +147,11 @@ GitLab Blame MR Link is a VS Code extension that adds GitLab Merge Request links
 ### CacheService (`src/services/CacheService.ts`)
 
 - Implements `ICacheService` interface
-- Caches commit SHA → MergeRequest mappings with provider isolation
-- **Cache key format**: `{providerId}:{sha}` (e.g., `gitlab:abc123`, `github:abc123`)
-- Prevents collisions when same SHA exists in both GitLab and GitHub repos
+- Caches commit SHA → MergeRequest mappings with provider and repository isolation
+- **Cache key format**: `{providerId}:{scope}:{sha}`, where scope is `host|projectPath`
+- Prevents collisions when the same SHA exists in multiple providers or repositories
 - TTL-based expiration (configurable, default 3600s)
-- Automatic invalidation on git operations (pull, fetch, checkout, commit)
-- Watches repository state changes via Git API
+- Expires by TTL only; `Git Blame: Clear Cache` clears it manually
 - Caches `null` to avoid repeated API calls for commits without MRs
 
 ### Remote URL Parser (`src/utils/remoteParser.ts`)
@@ -248,11 +247,11 @@ The extension uses only VS Code APIs and native fetch. This keeps the bundle sma
 
 Uses VS Code's Git extension API (`vscode.git`) instead of spawning `git` processes. This is more secure, faster, and provides typed interfaces.
 
-### TTL Cache with Auto-Invalidation and Provider Isolation
+### TTL Cache with Repository Isolation
 
-The cache invalidates automatically on repository state changes (detected via vscode.git events). This ensures data freshness after git operations without manual intervention.
+Cache entries live until their TTL expires (default one hour) or the user runs `Git Blame: Clear Cache`. Repository state changes no longer wipe the cache, so ordinary file edits or git status updates do not cause repeat API lookups.
 
-Cache keys include provider ID (`{providerId}:{sha}`) to prevent collisions when the same commit SHA exists in both GitLab and GitHub repositories (e.g., mirrored repos).
+Cache keys include provider ID, repository scope and SHA (`{providerId}:{host}|{projectPath}:{sha}`) to prevent collisions when the same commit SHA exists in multiple providers or repositories.
 
 ### MR Selection Strategy
 

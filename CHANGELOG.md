@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Default `gitlabBlame.displayMode` is now `hover`, so MR/PR links are added to the built-in blame hover without inline markers
 - `gitlabBlame.gitlabUrl` now also recognizes self-hosted GitLab remotes whose hostname does not contain "gitlab"
 - Automatic provider detection is now opt-in per User/Workspace scope: explicitly set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl`; built-in defaults alone no longer enable the extension in every window
+- MR and stats cache keys now include the repository scope (provider + host/project path + SHA), preventing identical SHAs in different repositories from sharing cached MR data
+- Repository state changes no longer wipe the whole MR cache; entries expire by TTL (default 1 hour) or via `Git Blame: Clear Cache`
 
 ### Fixed
 - Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance

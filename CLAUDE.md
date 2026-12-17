@@ -287,8 +287,8 @@ test(gitlab): add edge case for nested groups
 
 ### Cache Strategy
 - TTL-based cache (configurable, default 3600s)
-- Provider-specific cache keys: `{providerId}:{sha}` (prevents GitLab/GitHub collisions)
-- Auto-invalidates on git operations (pull, fetch, checkout, commit)
+- Cache keys are scoped by provider, repository (host + project path) and SHA: `{providerId}:{scope}:{sha}`
+- TTL-only expiration and manual `Git Blame: Clear Cache`; repository state changes do not clear the cache
 - Caches `null` to avoid repeated API calls for commits without MRs/PRs
 
 ### Code Comments Philosophy

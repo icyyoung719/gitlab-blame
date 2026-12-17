@@ -31,7 +31,7 @@ Instantly see which Merge Request or Pull Request introduced any line of code - 
 - 📊 **Change Statistics** - See additions, deletions, and file counts in hover (lazy-loaded for performance)
 - 📍 **Inline Annotations** - Show MR/PR links at end-of-line - configurable display modes
 - 🌍 **Multi-Provider** - Works with **GitLab** and **GitHub** (including self-hosted/Enterprise)
-- 🚀 **Smart Caching** - TTL-based caching with auto-invalidation on git operations
+- 🚀 **Smart Caching** - MR, "no MR" and stats results are reused for `cacheTTL` (default 1 hour), no repeated API call on every hover
 - 🔒 **Secure Tokens** - Encrypted storage via VS Code SecretStorage
 - ⚡ **Zero Dependencies** - Small bundle, fast activation, native APIs only
 - 🎯 **Opt-in Auto-Detection** - Set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl` to enable the extension for that workspace, then it detects the provider from your git remote; self-hosted GitLab hosts without "gitlab" in their name work too
@@ -197,7 +197,7 @@ For a self-hosted GitLab hostname that does not contain `gitlab`, `gitlabBlame.g
 - Uses TTL-based caching to minimize API calls
 - Supports request cancellation if you move away
 - Has zero runtime dependencies (small bundle size)
-- Auto-invalidates cache on git operations
+- Caches MR, "no MR" and stats results by provider, repository and commit SHA (use `Git Blame: Clear Cache` to refresh early)
 
 ### Why isn't the MR/PR link showing?
 

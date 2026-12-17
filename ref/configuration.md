@@ -111,7 +111,7 @@ Cache time-to-live for MR lookups.
 - `3600`: Default (1 hour cache)
 - `86400`: 24-hour cache
 
-**Auto-invalidation**: Cache clears automatically on git operations regardless of TTL.
+**Cache lifetime**: Entries expire based on TTL only. Use `Git Blame: Clear Cache` to refresh immediately. Cache keys include the repository host and project path, so the same SHA in two repositories does not share MR data.
 
 ---
 

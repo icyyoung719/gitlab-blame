@@ -208,6 +208,7 @@ export class BlameDecorationProvider {
     if (!remoteInfo) {
       return;
     }
+    const scope = `${remoteInfo.host.toLowerCase()}|${remoteInfo.projectPath}`;
 
     // Get blame for active line only (fast)
     const blameInfo = await this.gitService.getBlameForLine(
@@ -220,7 +221,7 @@ export class BlameDecorationProvider {
     }
 
     // Check cache first (fastest path)
-    const cached = this.cacheService.get(provider.id, blameInfo.sha);
+    const cached = this.cacheService.get(provider.id, blameInfo.sha, scope);
     if (cached !== undefined) {
       // Cache hit - instant render
       if (cached) {
@@ -244,12 +245,12 @@ export class BlameDecorationProvider {
         this.onVcsError(result.error, provider);
       }
       // Cache null to avoid repeated errors
-      this.cacheService.set(provider.id, blameInfo.sha, null);
+      this.cacheService.set(provider.id, blameInfo.sha, null, scope);
       return;
     }
 
     const mr = result.data ?? null;
-    this.cacheService.set(provider.id, blameInfo.sha, mr);
+    this.cacheService.set(provider.id, blameInfo.sha, mr, scope);
 
     if (mr) {
       const decoration = this.createDecoration(mr, blameInfo, provider);

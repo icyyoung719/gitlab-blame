@@ -99,7 +99,7 @@ export async function activate(
   );
 
   state.cacheService = new CacheService();
-  state.cacheService.initialize(state.gitService.getAPI());
+  state.cacheService.initialize();
 
   // Create shared hover content service
   const hoverContentService = new HoverContentService();

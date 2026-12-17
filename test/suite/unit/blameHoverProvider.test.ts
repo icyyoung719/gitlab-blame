@@ -39,6 +39,7 @@ suite("BlameHoverProvider", () => {
   let vcsErrorCallback: sinon.SinonSpy;
   let getConfigurationStub: sinon.SinonStub;
   let clock: sinon.SinonFakeTimers | undefined;
+  const gitlabScope = "https://gitlab.com|group/project";
 
   setup(() => {
     // Stub vscode.workspace.getConfiguration for CacheService constructor
@@ -166,6 +167,7 @@ suite("BlameHoverProvider", () => {
     test("returns cached MR on cache hit", async () => {
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(sampleMR);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
       const token = createMockCancellationToken();
 
       const result = await getMergeRequestInfo(testUri, testSha, token);
@@ -177,7 +179,7 @@ suite("BlameHoverProvider", () => {
         statsLoading: false,
       });
       assert.strictEqual(
-        mockCacheService.get.calledOnceWith("gitlab", testSha),
+        mockCacheService.get.calledOnceWith("gitlab", testSha, gitlabScope),
         true,
       );
       // Provider should be detected but API not called
@@ -191,6 +193,7 @@ suite("BlameHoverProvider", () => {
     test("returns cached null on cache hit with no MR", async () => {
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(null);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
       const token = createMockCancellationToken();
 
       const result = await getMergeRequestInfo(testUri, testSha, token);
@@ -206,11 +209,12 @@ suite("BlameHoverProvider", () => {
     test("returns loading state when pending request exists", async () => {
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(undefined);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
       const token = createMockCancellationToken();
 
       // Simulate pending request with provider-specific key
       const pendingRequests = getPendingRequests();
-      const pendingKey = `gitlab:${testSha}`;
+      const pendingKey = `gitlab:${gitlabScope}:${testSha}`;
       pendingRequests.set(pendingKey, Promise.resolve(sampleMR));
 
       const result = await getMergeRequestInfo(testUri, testSha, token);
@@ -271,6 +275,7 @@ suite("BlameHoverProvider", () => {
       mockCacheService.get.returns(undefined);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockVcsProvider.hasToken.returns(false);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
       const token = createMockCancellationToken();
 
       const result = await getMergeRequestInfo(testUri, testSha, token);
@@ -352,7 +357,12 @@ suite("BlameHoverProvider", () => {
       await getMergeRequestInfo(testUri, testSha, token);
 
       assert.strictEqual(
-        mockCacheService.set.calledOnceWith("gitlab", testSha, sampleMR),
+        mockCacheService.set.calledOnceWith(
+          "gitlab",
+          testSha,
+          sampleMR,
+          gitlabScope,
+        ),
         true,
       );
     });
@@ -378,7 +388,12 @@ suite("BlameHoverProvider", () => {
         statsLoading: false,
       });
       assert.strictEqual(
-        mockCacheService.set.calledOnceWith("gitlab", testSha, null),
+        mockCacheService.set.calledOnceWith(
+          "gitlab",
+          testSha,
+          null,
+          gitlabScope,
+        ),
         true,
       );
     });
@@ -396,7 +411,7 @@ suite("BlameHoverProvider", () => {
       const token = createMockCancellationToken();
 
       const pendingRequests = getPendingRequests();
-      const pendingKey = `gitlab:${testSha}`;
+      const pendingKey = `gitlab:${gitlabScope}:${testSha}`;
       assert.strictEqual(pendingRequests.size, 0);
 
       await getMergeRequestInfo(testUri, testSha, token);
@@ -423,7 +438,7 @@ suite("BlameHoverProvider", () => {
       const token = createMockCancellationToken();
 
       const pendingRequests = getPendingRequests();
-      const pendingKey = `gitlab:${testSha}`;
+      const pendingKey = `gitlab:${gitlabScope}:${testSha}`;
 
       // Start the request but don't await it yet
       const resultPromise = getMergeRequestInfo(testUri, testSha, token);
@@ -523,7 +538,12 @@ suite("BlameHoverProvider", () => {
       await getMergeRequestInfo(testUri, testSha, token);
 
       assert.strictEqual(
-        mockCacheService.set.calledOnceWith("gitlab", testSha, null),
+        mockCacheService.set.calledOnceWith(
+          "gitlab",
+          testSha,
+          null,
+          gitlabScope,
+        ),
         true,
       );
     });
@@ -563,6 +583,11 @@ suite("BlameHoverProvider", () => {
       mockGitService.getBlameForLine.resolves(testBlameInfo);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(sampleMR);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "group/project",
+        host: "https://gitlab.com",
+        provider: "gitlab",
+      });
       const token = createMockCancellationToken();
 
       const result = await blameHoverProvider.provideHover(
@@ -758,7 +783,7 @@ suite("BlameHoverProvider", () => {
           pendingRequests: Map<string, Promise<MergeRequest | null>>;
         }
       ).pendingRequests;
-      const pendingKey = `gitlab:${testBlameInfo.sha}`;
+      const pendingKey = `gitlab:${gitlabScope}:${testBlameInfo.sha}`;
       pendingRequests.set(pendingKey, Promise.resolve(sampleMR));
 
       const token = createMockCancellationToken();
@@ -790,6 +815,11 @@ suite("BlameHoverProvider", () => {
       mockGitService.getBlameForLine.resolves(testBlameInfo);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
       mockCacheService.get.returns(longTitleMR);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "group/project",
+        host: "https://gitlab.com",
+        provider: "gitlab",
+      });
       const token = createMockCancellationToken();
 
       const result = await blameHoverProvider.provideHover(
@@ -988,6 +1018,7 @@ suite("BlameHoverProvider", () => {
         "gitlab",
         testSha,
         sampleStats,
+        gitlabScope,
       ]);
     });
 

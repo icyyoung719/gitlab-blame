@@ -340,32 +340,28 @@ Reads `gitlabBlame.cacheTTL` from VS Code configuration (default: 3600 seconds).
 
 ### Cache Key Format
 
-**Cache keys use format**: `{providerId}:{sha}`
+**Cache keys use format**: `{providerId}:{scope}:{sha}`, where `scope` is `host|projectPath` (lowercased host). When no scope is supplied, the scope segment is empty.
 
 **Examples**:
-- `gitlab:abc123def456` - GitLab commit
-- `github:abc123def456` - GitHub commit
+- `gitlab:https://gitlab.com|group/project:abc123def456` - GitLab commit in a particular repository
+- `github:https://github.com|owner/repo:abc123def456` - GitHub commit in a particular repository
 
-**Why**: Prevents cache collisions when the same commit SHA exists in both GitLab and GitHub repositories (e.g., mirrored repos).
+**Why**: Prevents collisions when the same commit SHA exists in multiple providers or repositories (e.g., mirrored repos or forks).
 
 ### Methods
 
-#### `initialize(gitApi: API | undefined): void`
+#### `initialize(): void`
 
-Set up cache with Git API watchers for auto-invalidation.
+Set up the TTL configuration listener. Cache entries expire only by TTL; call `clear()` (the `Git Blame: Clear Cache` command) to refresh immediately. Repository state changes do not clear the cache.
 
-**Parameters**:
-- `gitApi`: VS Code Git API instance (from `GitService.getAPI()`)
-
-**Auto-invalidation**: Cache clears on any repository state change (pull, fetch, checkout, commit).
-
-#### `get(providerId: string, sha: string): MergeRequest | null | undefined`
+#### `get(providerId: string, sha: string, scope?: string): MergeRequest | null | undefined`
 
 Get cached MR for a commit.
 
 **Parameters**:
 - `providerId`: VCS provider identifier (e.g., "gitlab", "github")
 - `sha`: Commit SHA
+- `scope`: Optional repository scope (`host|projectPath`)
 
 **Returns**:
 - `MergeRequest`: Cached MR data
@@ -384,7 +380,7 @@ if (cached === null) {
 }
 ```
 
-#### `set(providerId: string, sha: string, mr: MergeRequest | null): void`
+#### `set(providerId: string, sha: string, mr: MergeRequest | null, scope?: string): void`
 
 Cache an MR (or `null` for "no MR").
 
@@ -392,6 +388,7 @@ Cache an MR (or `null` for "no MR").
 - `providerId`: VCS provider identifier
 - `sha`: Commit SHA
 - `mr`: MR data or `null` if commit has no MR
+- `scope`: Optional repository scope (`host|projectPath`)
 
 Does nothing if TTL is 0 (caching disabled).
 
@@ -404,15 +401,16 @@ cacheService.set("github", "abc123", prData);
 cacheService.set("github", "def456", null);
 ```
 
-#### `has(providerId: string, sha: string): boolean`
+#### `has(providerId: string, sha: string, scope?: string): boolean`
 
 Check if SHA is cached and not expired for a specific provider.
 
 **Parameters**:
 - `providerId`: VCS provider identifier
 - `sha`: Commit SHA
+- `scope`: Optional repository scope (`host|projectPath`)
 
-#### `updateStats(providerId: string, sha: string, stats: MergeRequestStats): boolean`
+#### `updateStats(providerId: string, sha: string, stats: MergeRequestStats, scope?: string): boolean`
 
 Update an existing cached MR with stats data. Used for lazy-loading stats after initial MR fetch.
 
@@ -420,6 +418,7 @@ Update an existing cached MR with stats data. Used for lazy-loading stats after 
 - `providerId`: VCS provider identifier (e.g., "gitlab", "github")
 - `sha`: Commit SHA
 - `stats`: Stats data to add to the cached MR
+- `scope`: Optional repository scope (`host|projectPath`)
 
 **Returns**:
 - `true`: Cache was updated successfully
@@ -450,7 +449,7 @@ Get current cache entry count (across all providers).
 
 #### `dispose(): void`
 
-Clean up watchers and clear cache.
+Dispose configuration listeners and clear the cache.
 
 ---
 

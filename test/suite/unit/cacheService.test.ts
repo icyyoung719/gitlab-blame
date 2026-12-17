@@ -259,6 +259,53 @@ suite("CacheService", () => {
     });
   });
 
+  suite("repository scope", () => {
+    test("isolates the same provider and SHA across repositories", () => {
+      const scopeA = "https://gitlab.com|group/project-a";
+      const scopeB = "https://gitlab.com|group/project-b";
+      const otherMR = {
+        ...sampleMR,
+        iid: 456,
+        webUrl: "https://gitlab.com/group/project-b/-/merge_requests/456",
+      };
+
+      cacheService.set("gitlab", "abc123", sampleMR, scopeA);
+      cacheService.set("gitlab", "abc123", otherMR, scopeB);
+
+      assert.deepStrictEqual(
+        cacheService.get("gitlab", "abc123", scopeA),
+        sampleMR,
+      );
+      assert.deepStrictEqual(
+        cacheService.get("gitlab", "abc123", scopeB),
+        otherMR,
+      );
+      assert.strictEqual(cacheService.get("gitlab", "abc123"), undefined);
+      assert.strictEqual(cacheService.size, 2);
+    });
+
+    test("updates stats only for the matching repository scope", () => {
+      const scopeA = "https://gitlab.com|group/project-a";
+      const scopeB = "https://gitlab.com|group/project-b";
+      const stats = { changesCount: "42" };
+      cacheService.set("gitlab", "abc123", { ...sampleMR }, scopeA);
+      cacheService.set("gitlab", "abc123", { ...sampleMR }, scopeB);
+
+      assert.strictEqual(
+        cacheService.updateStats("gitlab", "abc123", stats, scopeA),
+        true,
+      );
+      assert.deepStrictEqual(
+        cacheService.get("gitlab", "abc123", scopeA)?.stats,
+        stats,
+      );
+      assert.strictEqual(
+        cacheService.get("gitlab", "abc123", scopeB)?.stats,
+        undefined,
+      );
+    });
+  });
+
   suite("updateStats", () => {
     test("updates existing cache entry with stats", () => {
       cacheService.set("gitlab", "abc123", sampleMR);

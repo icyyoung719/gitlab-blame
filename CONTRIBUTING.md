@@ -159,10 +159,10 @@ ref/                                 # Documentation
 - **VcsProviderFactory**: Auto-detects VCS provider from git remote URL (GitLab or GitHub)
 - **IVcsProvider**: Interface enabling multi-provider support (GitLab, GitHub, future: Bitbucket)
 - **TokenService**: Secure multi-provider token storage via VS Code SecretStorage
-- **CacheService**: TTL-based cache with provider isolation and automatic invalidation on git operations
+- **CacheService**: TTL-based cache scoped by provider, repository and SHA; manual invalidation via `Git Blame: Clear Cache`
 - **BlameHoverProvider**: VCS-agnostic hover provider that delegates to detected provider
 
-**Provider-Specific Caching**: Cache keys include provider ID (`gitlab:sha` vs `github:sha`) to prevent collisions when the same commit SHA exists in both providers.
+**Repository-Scoped Caching**: Cache keys include provider ID, repository host/project path and SHA, so the same commit SHA in different providers or repositories cannot share MR data.
 
 For detailed architecture documentation, see [`ref/architecture.md`](ref/architecture.md).
 
