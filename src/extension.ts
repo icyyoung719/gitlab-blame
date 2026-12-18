@@ -77,6 +77,12 @@ export async function activate(
   state.vcsProviderFactory = new VcsProviderFactory();
 
   const config = vscode.workspace.getConfiguration();
+  logger.setVerbose(
+    config.get<boolean>(
+      CONFIG_KEYS.VERBOSE_LOGGING,
+      DEFAULTS.VERBOSE_LOGGING,
+    ),
+  );
   const gitlabUrl = config.get<string>(
     CONFIG_KEYS.GITLAB_URL,
     DEFAULTS.GITLAB_URL,
@@ -180,6 +186,17 @@ export async function activate(
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration(CONFIG_KEYS.VERBOSE_LOGGING)) {
+        logger.setVerbose(
+          vscode.workspace
+            .getConfiguration()
+            .get<boolean>(
+              CONFIG_KEYS.VERBOSE_LOGGING,
+              DEFAULTS.VERBOSE_LOGGING,
+            ),
+        );
+      }
+
       if (e.affectsConfiguration(CONFIG_KEYS.GITLAB_URL)) {
         const config = vscode.workspace.getConfiguration();
         const newUrl = config.get<string>(
@@ -231,10 +248,25 @@ export async function activate(
             }
           });
       }
+
+      if (
+        e.affectsConfiguration(CONFIG_KEYS.GITLAB_URL) ||
+        e.affectsConfiguration(CONFIG_KEYS.GITHUB_URL) ||
+        e.affectsConfiguration(CONFIG_KEYS.DISPLAY_MODE) ||
+        e.affectsConfiguration(CONFIG_KEYS.CACHE_TTL) ||
+        e.affectsConfiguration(CONFIG_KEYS.VERBOSE_LOGGING)
+      ) {
+        logger.info("Configuration changed");
+        logConfigurationSummary();
+      }
     }),
   );
 
   registerCommands(context);
+  logger.info(
+    `GitLab Blame ${getExtensionVersion(context)} activated (VS Code ${vscode.version})`,
+  );
+  logConfigurationSummary();
 
   // Return API for testing
   return {
@@ -362,6 +394,67 @@ function getExplicitlyConfiguredProviders(): Set<string> {
   return enabled;
 }
 
+function getExtensionVersion(context: vscode.ExtensionContext): string {
+  const packageJSON: unknown = context.extension.packageJSON;
+  if (
+    packageJSON &&
+    typeof packageJSON === "object" &&
+    "version" in packageJSON &&
+    typeof packageJSON.version === "string"
+  ) {
+    return packageJSON.version;
+  }
+  return "unknown";
+}
+
+/**
+ * Log the state a user needs to tell why MR lookup is or is not running.
+ * Never logs token values or request headers.
+ */
+function logConfigurationSummary(): void {
+  const config = vscode.workspace.getConfiguration();
+  const folders =
+    vscode.workspace.workspaceFolders
+      ?.map((folder) => folder.uri.fsPath)
+      .join(", ") ?? "(no workspace folder)";
+  logger.info(`Workspace: ${folders}`);
+  logger.info(
+    `Settings: displayMode=${String(
+      config.get(CONFIG_KEYS.DISPLAY_MODE, DEFAULTS.DISPLAY_MODE),
+    )}; cacheTTL=${String(
+      config.get(CONFIG_KEYS.CACHE_TTL, DEFAULTS.CACHE_TTL_SECONDS),
+    )}s; verboseLogging=${String(
+      config.get(CONFIG_KEYS.VERBOSE_LOGGING, DEFAULTS.VERBOSE_LOGGING),
+    )}`,
+  );
+
+  const factory = state.vcsProviderFactory;
+  const providers = factory?.getAllProviders() ?? [];
+  for (const provider of providers) {
+    const enabled = factory?.isProviderEnabled(provider.id) ?? false;
+    logger.info(
+      `Provider ${provider.name}: enabled=${String(enabled)}; url=${provider.getHostUrl()}; token=${
+        provider.hasToken() ? "configured" : "missing"
+      }`,
+    );
+  }
+  if (
+    providers.length > 0 &&
+    !providers.some((provider) => factory?.isProviderEnabled(provider.id))
+  ) {
+    logger.info(
+      "No provider is enabled for this workspace. Explicitly set gitlabBlame.gitlabUrl or gitlabBlame.githubUrl to enable MR lookup.",
+    );
+  }
+  logger.info(
+    `Git extension: ${
+      state.gitService?.isInitialized() ? "connected" : "not connected"
+    }; repositories=${String(
+      state.gitService?.getAPI()?.repositories.length ?? 0,
+    )}`,
+  );
+}
+
 /**
  * Register all extension commands
  */
@@ -416,6 +509,9 @@ function registerCommands(context: vscode.ExtensionContext): void {
         detectedProvider.resetErrorState();
 
         const wasDetected = detectedProvider.id === detectCurrentProvider()?.id;
+        logger.info(
+          `${detectedProvider.name} token saved (${wasDetected ? "detected from workspace" : "selected manually"})`,
+        );
         void vscode.window.showInformationMessage(
           `${detectedProvider.name} token saved successfully${wasDetected ? " (detected from workspace)" : ""}`,
         );
@@ -427,6 +523,7 @@ function registerCommands(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand(COMMANDS.CLEAR_CACHE, () => {
       const size = state.cacheService?.size ?? 0;
       state.cacheService?.clear();
+      logger.info(`Cache cleared manually (${size} entries removed)`);
       void vscode.window.showInformationMessage(
         `GitLab Blame: Cache cleared (${size} entries removed)`,
       );
@@ -471,6 +568,7 @@ function registerCommands(context: vscode.ExtensionContext): void {
       if (confirm === "Delete") {
         await state.tokenService?.deleteToken(detectedProvider.id);
         detectedProvider.setToken(undefined);
+        logger.info(`${detectedProvider.name} token deleted`);
         void vscode.window.showInformationMessage(
           `${detectedProvider.name}: Token deleted successfully`,
         );

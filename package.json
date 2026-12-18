@@ -99,6 +99,11 @@
           ],
           "default": "hover",
           "description": "How to display Merge Request/Pull Request information"
+        },
+        "gitlabBlame.verboseLogging": {
+          "type": "boolean",
+          "default": false,
+          "description": "Write detailed DEBUG diagnostics (cache hits, skipped hovers, blame reads) to the GitLab Blame Output channel"
         }
       }
     }

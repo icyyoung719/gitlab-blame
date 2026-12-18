@@ -116,6 +116,7 @@ Configure in VS Code settings (`settings.json`):
 | `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name. **Must be explicitly set to enable GitLab lookup** |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL. **Must be explicitly set to enable GitHub lookup** |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout in seconds (0 to disable) |
+| `gitlabBlame.verboseLogging` | `false` | Write detailed DEBUG diagnostics (cache hits, skipped hovers, blame reads) to the Output channel |
 
 **Example for GitLab Enterprise**:
 ```json
@@ -153,6 +154,16 @@ Access via Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 | `Git Blame: Toggle Display Mode` | Cycle through display modes (hover → inline → both) | N/A |
 | `Git Blame: Clear Cache` | Clear cached MR/PR data | N/A |
 | `Git Blame: Show Status` | Display configuration and cache info | Shows both providers |
+
+## 🧾 Output / Diagnostics
+
+Open **Output** (bottom panel) and select **GitLab Blame** in the channel dropdown.
+
+- **Activation** logs the workspace, display mode, cache TTL, each provider's `enabled` / `url` / token presence (`configured` or `missing`, never the token itself), and the Git connection.
+- **During use** logs each hover's cache hit/miss, MR lookup result (`MR !408` or `no MR (commit fallback)`), and stats lookup. A skipped or disabled provider is logged as a DEBUG line.
+- **Errors** include file and repository path, HEAD, line and document version, plus stack and Git error details such as `gitCommand`, `gitArgs`, `exitCode`, `gitErrorCode`, `stderr` and `stdout`.
+
+Set `gitlabBlame.verboseLogging` to `true` to also see DEBUG-level details such as blame cache hits and skipped lookups. The Output channel never logs token values or request headers.
 
 ## 🌐 Supported Remote Formats
 

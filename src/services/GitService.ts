@@ -26,6 +26,20 @@ const GIT_BLAME_PATTERNS = {
   UNCOMMITTED_SHA: /^0+$/,
 } as const;
 
+function getRepositoryLogDetails(
+  repo: Repository,
+): { repository: string; head: string; headCommit?: string } {
+  const partial = repo as unknown as {
+    rootUri?: { fsPath?: string };
+    state?: { HEAD?: { name?: string; commit?: string } };
+  };
+  return {
+    repository: partial.rootUri?.fsPath ?? "(unknown)",
+    head: partial.state?.HEAD?.name ?? "(detached)",
+    headCommit: partial.state?.HEAD?.commit,
+  };
+}
+
 /**
  * Service for interacting with Git via VS Code's built-in Git extension
  */
@@ -138,18 +152,41 @@ export class GitService {
         ? undefined
         : `${uri.toString()}:${documentVersion}:${repo.state.HEAD?.commit ?? ""}`;
     if (cacheKey && this.blameCache?.key === cacheKey) {
+      logger.debug(
+        `Blame cache hit: ${uri.fsPath} line ${line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET}`,
+      );
       return this.blameCache.lines.get(line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET);
     }
 
     try {
       const blameOutput = await repo.blame(uri.fsPath);
       const blameMap = this.parseBlameOutput(blameOutput);
+      if (blameMap.size === 0 && blameOutput.length > 0) {
+        logger.warn(
+          "Git",
+          "Blame output produced no parsed lines",
+          `file=${uri.fsPath}, outputLength=${blameOutput.length}`,
+        );
+      }
+      logger.debug(
+        `Blame loaded: ${uri.fsPath} (${blameMap.size} lines from ${blameOutput.length} chars)`,
+      );
       if (cacheKey) {
         this.blameCache = { key: cacheKey, lines: blameMap };
       }
       return blameMap.get(line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET);
     } catch (error) {
-      logger.error("Git", "Error getting blame info", error);
+      logger.error(
+        "Git",
+        `Error getting blame info for ${uri.fsPath}`,
+        error,
+        {
+          file: uri.fsPath,
+          ...getRepositoryLogDetails(repo),
+          line: line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET,
+          documentVersion,
+        },
+      );
       return undefined;
     }
   }
@@ -171,7 +208,15 @@ export class GitService {
       const blameOutput = await repo.blame(uri.fsPath);
       return this.parseBlameOutput(blameOutput);
     } catch (error) {
-      logger.error("Git", "Error getting blame info for file", error);
+      logger.error(
+        "Git",
+        `Error getting blame info for file ${uri.fsPath}`,
+        error,
+        {
+          file: uri.fsPath,
+          ...getRepositoryLogDetails(repo),
+        },
+      );
       return undefined;
     }
   }

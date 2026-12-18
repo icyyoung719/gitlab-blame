@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commit page fallback in the hover when a commit has no associated MR/PR (`/-/commit/<sha>` for GitLab, `/commit/<sha>` for GitHub)
 - Tests for configured GitLab hosts without "gitlab" in the hostname and for the commit fallback
 - `buildCommitUrl()` utility for locally building commit page URLs
+- Richer **GitLab Blame** Output channel diagnostics: activation/config summary, token presence, cache hit/miss, MR/stats lookup results, and optional DEBUG logs via `gitlabBlame.verboseLogging`
+- Git errors now log file, repository, HEAD, line, document version, stack, and the VS Code Git error fields (`gitCommand`, `gitArgs`, `exitCode`, `gitErrorCode`, `stderr`, `stdout`) instead of only the generic message
 
 ### Changed
 - Default `gitlabBlame.displayMode` is now `hover`, so MR/PR links are added to the built-in blame hover without inline markers

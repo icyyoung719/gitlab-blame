@@ -247,7 +247,7 @@ logger.initialize(outputChannel);
 
 **Important**: Must be called during extension activation before any logging occurs.
 
-#### `error(provider: string, context: string, error: unknown): void`
+#### `error(provider: string, context: string, error: unknown, details?: LogDetails): void`
 
 Log an error with consistent formatting.
 
@@ -255,8 +255,9 @@ Log an error with consistent formatting.
 - `provider`: Provider/service name (e.g., "GitHub", "GitLab", "Git")
 - `context`: Brief description of what failed (e.g., "API request failed")
 - `error`: The error object (any type)
+- `details`: Optional structured fields (file, repository, HEAD, SHA, ...)
 
-**Format**: `ERROR: [Provider] Context: Message`
+**Format**: `[time] ERROR: [Provider] Context: Message`, followed by Git error fields (`gitCommand`, `gitArgs`, `exitCode`, `gitErrorCode`, `stderr`, `stdout`), the stack, and the provided details. Long values are truncated.
 
 **Example**:
 ```typescript
@@ -272,7 +273,7 @@ try {
 ERROR: [GitHub] API request failed: Network timeout
 ```
 
-#### `warn(provider: string, context: string, message: string): void`
+#### `warn(provider: string, context: string, message: string, details?: LogDetails): void`
 
 Log a warning message.
 
@@ -299,6 +300,14 @@ Log an informational message.
 ```typescript
 logger.info("Cache cleared (15 entries)");
 ```
+
+#### `debug(message: string, details?: LogDetails): void`
+
+Write a DEBUG line only when verbose logging is enabled with `setVerbose(true)`.
+
+#### `setVerbose(enabled: boolean): void`
+
+Enable or disable DEBUG lines. Bound to the `gitlabBlame.verboseLogging` setting.
 
 ### Why Use ErrorLogger?
 

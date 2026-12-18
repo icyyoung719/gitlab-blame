@@ -170,6 +170,18 @@ How to display Merge Request/Pull Request information.
 
 ---
 
+### `gitlabBlame.verboseLogging`
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `false` |
+| Scope | User/Workspace |
+
+When enabled, writes DEBUG lines to the **GitLab Blame** Output channel for low-level diagnostics (blame cache hits, hover skips, stats loading). The Output channel always shows activation config, MR/stats lookup results, cache hits, and detailed errors; token values are never logged.
+
+---
+
 ## Personal Access Tokens
 
 Tokens are stored securely in VS Code's `SecretStorage`. Not visible in settings. The extension supports multiple VCS providers with separate tokens.
