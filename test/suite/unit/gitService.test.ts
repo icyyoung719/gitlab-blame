@@ -1,6 +1,7 @@
 import * as assert from "assert";
 import * as sinon from "sinon";
 import * as vscode from "vscode";
+import { logger } from "@services/ErrorLogger";
 import { GitService } from "@services/GitService";
 
 suite("GitService", () => {
@@ -595,6 +596,59 @@ abc123def (another.user     2025-08-15 10:30:00 +0000   3) } from 'module';`;
 
       assert.strictEqual(blameStub.callCount, 2);
     });
+
+    test("treats NoPathFound as an untracked file and caches the empty result", async () => {
+      blameStub.rejects(
+        Object.assign(new Error("Failed to execute git"), {
+          gitErrorCode: "NoPathFound",
+          stderr: "fatal: no such path '.vscode/settings.json' in HEAD",
+          exitCode: 128,
+        }),
+      );
+      const errorSpy = sinon.spy(logger, "error");
+      const infoSpy = sinon.spy(logger, "info");
+      try {
+        const first = await gitService.getBlameForLine(testUri, 0, 1);
+        const second = await gitService.getBlameForLine(testUri, 1, 1);
+
+        assert.strictEqual(first, undefined);
+        assert.strictEqual(second, undefined);
+        assert.strictEqual(blameStub.callCount, 1);
+        assert.strictEqual(errorSpy.called, false);
+        assert.strictEqual(infoSpy.calledOnce, true);
+        assert.match(String(infoSpy.firstCall.args[0]), /untracked or ignored/);
+      } finally {
+        errorSpy.restore();
+        infoSpy.restore();
+      }
+    });
+
+    test("recognizes NoPathFound from stderr without gitErrorCode", async () => {
+      blameStub.rejects(
+        Object.assign(new Error("Failed to execute git"), {
+          stderr: "fatal: no such path '.vscode/settings.json' in HEAD",
+        }),
+      );
+
+      await gitService.getBlameForLine(testUri, 0, 1);
+      await gitService.getBlameForLine(testUri, 0, 1);
+
+      assert.strictEqual(blameStub.callCount, 1);
+    });
+
+    test("still logs unexpected blame errors and retries them", async () => {
+      blameStub.rejects(new Error("git exploded"));
+      const errorSpy = sinon.spy(logger, "error");
+      try {
+        await gitService.getBlameForLine(testUri, 0, 1);
+        await gitService.getBlameForLine(testUri, 0, 1);
+
+        assert.strictEqual(blameStub.callCount, 2);
+        assert.strictEqual(errorSpy.callCount, 2);
+      } finally {
+        errorSpy.restore();
+      }
+    });
   });
 
   suite("getBlameForFile - PUBLIC API", () => {
@@ -668,6 +722,38 @@ abc123def (another.user     2025-08-15 10:30:00 +0000   3) } from 'module';`;
 
       // Should handle error gracefully and return undefined
       assert.strictEqual(result, undefined);
+    });
+
+    test("logs NoPathFound as an untracked-file skip, not an error", async () => {
+      const mockRepo = {
+        blame: sinon.stub().rejects(
+          Object.assign(new Error("Failed to execute git"), {
+            gitErrorCode: "NoPathFound",
+            stderr: "fatal: no such path '.vscode/settings.json' in HEAD",
+          }),
+        ),
+      };
+      const mockApi = {
+        getRepository: sinon.stub().returns(mockRepo),
+        state: "initialized" as const,
+        onDidChangeState: sinon.stub(),
+      };
+      (gitService as any).api = mockApi;
+
+      const errorSpy = sinon.spy(logger, "error");
+      const infoSpy = sinon.spy(logger, "info");
+      try {
+        const result = await gitService.getBlameForFile(
+          vscode.Uri.file("/test/.vscode/settings.json"),
+        );
+
+        assert.strictEqual(result, undefined);
+        assert.strictEqual(errorSpy.called, false);
+        assert.strictEqual(infoSpy.calledOnce, true);
+      } finally {
+        errorSpy.restore();
+        infoSpy.restore();
+      }
     });
   });
 

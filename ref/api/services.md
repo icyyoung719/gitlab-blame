@@ -52,6 +52,8 @@ Get blame info for a specific line.
 
 Blame output parsing handles both LF and Windows CRLF files. A trailing `\r` would otherwise break the complete-line blame regex and make every line of a CRLF file appear to have no blame.
 
+**Untracked/ignored files**: when VS Code's Git API reports `NoPathFound` (stderr: `fatal: no such path ... in HEAD`), the file has no tracked content in HEAD. This is treated as an expected skip, not an error: it is logged at INFO with the file path and an empty blame result is cached for the same document version and HEAD so repeated hovers do not re-run `git blame`. Other Git failures still log ERROR with full error details.
+
 **Parameters**:
 - `uri`: File URI
 - `line`: 0-based line number
@@ -76,6 +78,8 @@ if (blame) {
 Get blame info for all lines in a file.
 
 **Returns**: Map of 1-based line numbers to `BlameInfo`.
+
+`NoPathFound` (untracked or ignored files) is logged as an INFO skip and returns `undefined`; other failures retain the ERROR diagnostics.
 
 #### `getRemoteUrl(uri: vscode.Uri): string | undefined`
 

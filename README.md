@@ -163,6 +163,7 @@ Open **Output** (bottom panel) and select **GitLab Blame** in the channel dropdo
 - **Activation** logs the workspace, display mode, cache TTL, each provider's `enabled` / `url` / token presence (`configured` or `missing`, never the token itself), and the Git connection.
 - **During use** logs each hover's cache hit/miss, MR lookup result (`MR !408` or `no MR (commit fallback)`), and stats lookup. A skipped or disabled provider is logged as a DEBUG line.
 - **Errors** include file and repository path, HEAD, line and document version, plus stack and Git error details such as `gitCommand`, `gitArgs`, `exitCode`, `gitErrorCode`, `stderr` and `stdout`.
+- **Expected skips**: a file that has no tracked content in HEAD (untracked or ignored, for example a local `.vscode/settings.json`) logs `INFO: Blame skipped ... (untracked or ignored)` instead of an ERROR. The empty blame result is reused for the same document version and HEAD, so the failed Git command is not retried on every hover.
 
 Set `gitlabBlame.verboseLogging` to `true` to also see DEBUG-level details such as blame cache hits and skipped lookups. The Output channel never logs token values or request headers.
 

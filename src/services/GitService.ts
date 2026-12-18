@@ -41,6 +41,26 @@ function getRepositoryLogDetails(
 }
 
 /**
+ * VS Code's Git extension throws NoPathFound for files that exist only in the
+ * working tree (untracked/ignored files). That is an expected state, not a
+ * blame failure, so it must not be logged as an ERROR with a Git stack.
+ */
+function isNoPathInHeadError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const gitError = error as { gitErrorCode?: unknown; stderr?: unknown };
+  if (gitError.gitErrorCode === "NoPathFound") {
+    return true;
+  }
+  return (
+    typeof gitError.stderr === "string" &&
+    gitError.stderr.includes("fatal: no such path") &&
+    gitError.stderr.includes(" in HEAD")
+  );
+}
+
+/**
  * Service for interacting with Git via VS Code's built-in Git extension
  */
 export class GitService {
@@ -176,6 +196,19 @@ export class GitService {
       }
       return blameMap.get(line + BLAME_CONSTANTS.LINE_NUMBER_OFFSET);
     } catch (error) {
+      if (isNoPathInHeadError(error)) {
+        if (cacheKey) {
+          this.blameCache = { key: cacheKey, lines: new Map() };
+        }
+        logger.info(
+          `Blame skipped: ${uri.fsPath} has no tracked content in HEAD (untracked or ignored)`,
+          {
+            file: uri.fsPath,
+            ...getRepositoryLogDetails(repo),
+          },
+        );
+        return undefined;
+      }
       logger.error(
         "Git",
         `Error getting blame info for ${uri.fsPath}`,
@@ -208,6 +241,16 @@ export class GitService {
       const blameOutput = await repo.blame(uri.fsPath);
       return this.parseBlameOutput(blameOutput);
     } catch (error) {
+      if (isNoPathInHeadError(error)) {
+        logger.info(
+          `Blame skipped: ${uri.fsPath} has no tracked content in HEAD (untracked or ignored)`,
+          {
+            file: uri.fsPath,
+            ...getRepositoryLogDetails(repo),
+          },
+        );
+        return undefined;
+      }
       logger.error(
         "Git",
         `Error getting blame info for file ${uri.fsPath}`,

@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Consecutive hovers in the same document re-use the parsed blame result for the current document version and HEAD
 - Git blame parsing now handles CRLF files correctly (previously Windows CRLF files produced no hover link)
 - Unavailable or failed stats lookups are recorded in the cache for the remaining TTL instead of retrying on every hover
+- Blame for files with no tracked content in HEAD (`NoPathFound`, such as locally ignored `.vscode/settings.json`) is now reported as an INFO skip instead of an ERROR stack, and the empty blame result is cached for the document version to avoid repeated failed Git commands
 
 ### Security
 
