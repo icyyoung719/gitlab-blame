@@ -248,6 +248,7 @@ test(gitlab): add edge case for nested groups
 | `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub URL (auto-converted to API URL) |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout (seconds) |
+| `gitlabBlame.showChangeStats` | `true` | Show MR/PR change statistics in hover; `false` also skips the stats request |
 | `gitlabBlame.verboseLogging` | `false` | Include DEBUG diagnostics in the GitLab Blame Output channel |
 
 **📖 Full reference**: See `ref/configuration.md`

@@ -101,18 +101,18 @@ export class HoverContentService implements IHoverContentService {
     providerId: VcsProviderId | undefined,
     options: RichHoverContentOptions = {},
   ): string {
-    const { loading = false, statsLoading = false } = options;
+    const { loading = false, statsLoading = false, showStats = true } = options;
 
     if (mr && providerId) {
       const mrLink = this.formatRichMrLink(mr, providerId);
       let content = `**Merge Request**: ${mrLink}`;
 
-      if (mr.stats) {
+      if (showStats && mr.stats) {
         const statsLine = this.formatStatsLine(mr.stats);
         if (statsLine) {
           content += `\n\n${statsLine}`;
         }
-      } else if (statsLoading) {
+      } else if (showStats && statsLoading) {
         content += `\n\n*Loading stats...*`;
       }
 

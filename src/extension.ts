@@ -254,6 +254,7 @@ export async function activate(
         e.affectsConfiguration(CONFIG_KEYS.GITHUB_URL) ||
         e.affectsConfiguration(CONFIG_KEYS.DISPLAY_MODE) ||
         e.affectsConfiguration(CONFIG_KEYS.CACHE_TTL) ||
+        e.affectsConfiguration(CONFIG_KEYS.SHOW_CHANGE_STATS) ||
         e.affectsConfiguration(CONFIG_KEYS.VERBOSE_LOGGING)
       ) {
         logger.info("Configuration changed");
@@ -423,7 +424,9 @@ function logConfigurationSummary(): void {
       config.get(CONFIG_KEYS.DISPLAY_MODE, DEFAULTS.DISPLAY_MODE),
     )}; cacheTTL=${String(
       config.get(CONFIG_KEYS.CACHE_TTL, DEFAULTS.CACHE_TTL_SECONDS),
-    )}s; verboseLogging=${String(
+    )}s; showChangeStats=${String(
+      config.get(CONFIG_KEYS.SHOW_CHANGE_STATS, DEFAULTS.SHOW_CHANGE_STATS),
+    )}; verboseLogging=${String(
       config.get(CONFIG_KEYS.VERBOSE_LOGGING, DEFAULTS.VERBOSE_LOGGING),
     )}`,
   );

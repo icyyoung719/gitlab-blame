@@ -28,7 +28,7 @@ Instantly see which Merge Request or Pull Request introduced any line of code - 
 
 - 🔗 **Direct MR/PR Links** - Click to open in browser from blame hover or inline annotations
 - 🧭 **Commit Page Fallback** - If a commit has no associated MR/PR, the hover links to its commit page
-- 📊 **Change Statistics** - See additions, deletions, and file counts in hover (loaded with the first MR hover, cached afterwards)
+- 📊 **Change Statistics** - See additions, deletions, and file counts in hover (loaded with the first MR hover, cached afterwards; hide them with `gitlabBlame.showChangeStats: false`)
 - 📍 **Inline Annotations** - Show MR/PR links at end-of-line - configurable display modes
 - 🌍 **Multi-Provider** - Works with **GitLab** and **GitHub** (including self-hosted/Enterprise)
 - 🚀 **Smart Caching** - MR, "no MR" and stats results are reused for `cacheTTL` (default 1 hour), no repeated API call on every hover
@@ -116,6 +116,7 @@ Configure in VS Code settings (`settings.json`):
 | `gitlabBlame.gitlabUrl` | `https://gitlab.com` | GitLab instance URL; also recognizes self-hosted hosts without "gitlab" in their name. **Must be explicitly set to enable GitLab lookup** |
 | `gitlabBlame.githubUrl` | `https://github.com` | GitHub instance URL. **Must be explicitly set to enable GitHub lookup** |
 | `gitlabBlame.cacheTTL` | `3600` | Cache timeout in seconds (0 to disable) |
+| `gitlabBlame.showChangeStats` | `true` | Show MR/PR change statistics in hover; set `false` to hide them (stats lookup is also skipped) |
 | `gitlabBlame.verboseLogging` | `false` | Write detailed DEBUG diagnostics (cache hits, skipped hovers, blame reads) to the Output channel |
 
 **Example for GitLab Enterprise**:

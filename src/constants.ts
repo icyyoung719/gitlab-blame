@@ -6,6 +6,7 @@ export const CONFIG_KEYS = {
   GITHUB_URL: "gitlabBlame.githubUrl",
   CACHE_TTL: "gitlabBlame.cacheTTL",
   DISPLAY_MODE: "gitlabBlame.displayMode",
+  SHOW_CHANGE_STATS: "gitlabBlame.showChangeStats",
   VERBOSE_LOGGING: "gitlabBlame.verboseLogging",
 } as const;
 
@@ -36,6 +37,7 @@ export const DEFAULTS = {
   GITHUB_URL: "https://github.com",
   CACHE_TTL_SECONDS: 3600,
   DISPLAY_MODE: "hover",
+  SHOW_CHANGE_STATS: true,
   VERBOSE_LOGGING: false,
 } as const;
 

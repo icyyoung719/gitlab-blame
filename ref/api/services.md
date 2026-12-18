@@ -486,6 +486,7 @@ interface IHoverContentService {
 interface RichHoverContentOptions {
   loading?: boolean;       // Whether MR data is still loading
   statsLoading?: boolean;  // Whether to show the "Loading stats..." placeholder (not used by BlameHoverProvider)
+  showStats?: boolean;     // Whether to include the change statistics line (default true)
   commitUrl?: string;      // Commit page URL used when no MR is available
   commitSha?: string;      // SHA used as the commit link label (first 7 characters)
 }

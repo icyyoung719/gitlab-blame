@@ -387,6 +387,21 @@ suite("HoverContentService", () => {
       assert.ok(!result.includes("*Loading stats...*"));
     });
 
+    test("omits stats and loading placeholder when showStats is false", () => {
+      const mrWithStats: MergeRequest = {
+        ...sampleMR,
+        stats: { changesCount: "42" },
+      };
+      const result = hoverContentService.formatRichHoverContent(
+        mrWithStats,
+        VCS_PROVIDERS.GITLAB,
+        { showStats: false, statsLoading: true },
+      );
+      assert.ok(result.includes("**Merge Request**"));
+      assert.ok(!result.includes("42 changes"));
+      assert.ok(!result.includes("*Loading stats...*"));
+    });
+
     test("GitHub stats without changedFiles omits file count", () => {
       const mrWithStats: MergeRequest = {
         ...sampleMR,

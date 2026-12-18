@@ -9,6 +9,8 @@ export interface RichHoverContentOptions {
   loading?: boolean;
   /** Whether MR stats are still loading (show loading indicator for stats only) */
   statsLoading?: boolean;
+  /** Whether to display change statistics (default true) */
+  showStats?: boolean;
   /** Browser URL for the commit, shown when no MR/PR is available */
   commitUrl?: string;
   /** Commit SHA used as the fallback link label */

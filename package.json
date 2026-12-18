@@ -100,6 +100,11 @@
           "default": "hover",
           "description": "How to display Merge Request/Pull Request information"
         },
+        "gitlabBlame.showChangeStats": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show MR/PR change statistics (for example, '13 changes') in hover. Disable to hide the redundant stats when VS Code's Git blame already shows them"
+        },
         "gitlabBlame.verboseLogging": {
           "type": "boolean",
           "default": false,

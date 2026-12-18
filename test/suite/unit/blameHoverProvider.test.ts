@@ -409,6 +409,45 @@ suite("BlameHoverProvider", () => {
       ]);
     });
 
+    test("skips stats lookup for a cached MR when showChangeStats is disabled", async () => {
+      getConfigurationStub.returns({
+        get: sinon.stub().returns(false),
+      } as unknown as vscode.WorkspaceConfiguration);
+      const mrWithoutStats: MergeRequest = { ...sampleMR, stats: undefined };
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockCacheService.get.returns(mrWithoutStats);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
+      const token = createMockCancellationToken();
+
+      const result = await getMergeRequestInfo(testUri, testSha, token);
+
+      assert.strictEqual(result.mr, mrWithoutStats);
+      assert.strictEqual(result.statsLoading, false);
+      assert.strictEqual(mockVcsProvider.getMergeRequestStats.called, false);
+      assert.strictEqual(mockCacheService.updateStats.called, false);
+    });
+
+    test("skips stats lookup for a newly fetched MR when showChangeStats is disabled", async () => {
+      getConfigurationStub.returns({
+        get: sinon.stub().returns(false),
+      } as unknown as vscode.WorkspaceConfiguration);
+      const mrWithoutStats: MergeRequest = { ...sampleMR, stats: undefined };
+      mockCacheService.get.returns(undefined);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
+      mockVcsProvider.getMergeRequestForCommit.resolves({
+        success: true,
+        data: mrWithoutStats,
+      });
+      const token = createMockCancellationToken();
+
+      const result = await getMergeRequestInfo(testUri, testSha, token);
+
+      assert.strictEqual(result.mr, mrWithoutStats);
+      assert.strictEqual(result.statsLoading, false);
+      assert.strictEqual(mockVcsProvider.getMergeRequestStats.called, false);
+    });
+
     test("caches MR result after successful fetch", async () => {
       mockCacheService.get.returns(undefined);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
@@ -669,6 +708,33 @@ suite("BlameHoverProvider", () => {
       assert.ok(markdown.value.includes("**Merge Request**"));
       assert.ok(markdown.value.includes("!42"));
       assert.ok(markdown.value.includes("Test MR"));
+    });
+
+    test("hides MR change stats when showChangeStats is disabled", async () => {
+      getConfigurationStub.returns({
+        get: sinon.stub().returns(false),
+      } as unknown as vscode.WorkspaceConfiguration);
+      mockGitService.getBlameForLine.resolves(testBlameInfo);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockCacheService.get.returns(sampleMR);
+      mockVcsProvider.parseRemoteUrl.returns({
+        projectPath: "group/project",
+        host: "https://gitlab.com",
+        provider: "gitlab",
+      });
+      const token = createMockCancellationToken();
+
+      const result = await blameHoverProvider.provideHover(
+        { uri: testUri } as vscode.TextDocument,
+        testPosition,
+        token,
+      );
+
+      assert.ok(result);
+      const markdown = result.contents[0] as vscode.MarkdownString;
+      assert.ok(markdown.value.includes("**Merge Request**"));
+      assert.ok(!markdown.value.includes("42 changes"));
+      assert.ok(!markdown.value.includes("$(diff)"));
     });
 
     test("returns null when commit has no MR and no commit fallback URL", async () => {

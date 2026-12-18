@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { VcsProviderId } from "@constants";
+import { CONFIG_KEYS, DEFAULTS, VcsProviderId } from "@constants";
 import { ICacheService } from "@interfaces/ICacheService";
 import { IHoverContentService } from "@interfaces/IHoverContentService";
 import { IVcsProvider } from "@interfaces/IVcsProvider";
@@ -126,6 +126,12 @@ export class BlameHoverProvider
       {
         loading: mrResult.loading,
         statsLoading: mrResult.statsLoading,
+        showStats: vscode.workspace
+          .getConfiguration()
+          .get<boolean>(
+            CONFIG_KEYS.SHOW_CHANGE_STATS,
+            DEFAULTS.SHOW_CHANGE_STATS,
+          ),
         commitUrl,
         commitSha: blameInfo.sha,
       },
@@ -173,11 +179,17 @@ export class BlameHoverProvider
     }
     const scope = getCacheScope(remoteInfo);
     const label = `${provider.name} ${remoteInfo.projectPath}@${sha}`;
+    const showChangeStats = vscode.workspace
+      .getConfiguration()
+      .get<boolean>(
+        CONFIG_KEYS.SHOW_CHANGE_STATS,
+        DEFAULTS.SHOW_CHANGE_STATS,
+      );
 
     const cached = this.cacheService.get(provider.id, sha, scope);
     if (cached !== undefined) {
       // Cache hit (could be MR or null for "no MR")
-      if (cached && !cached.stats) {
+      if (cached && !cached.stats && showChangeStats) {
         logger.debug(`Hover ${label}: cache hit, loading missing stats`);
         await this.triggerStatsFetch(provider, remoteInfo, cached, sha);
       }
@@ -226,7 +238,7 @@ export class BlameHoverProvider
       };
     }
 
-    if (mr && !mr.stats) {
+    if (mr && !mr.stats && showChangeStats) {
       await this.triggerStatsFetch(provider, remoteInfo, mr, sha);
     }
 

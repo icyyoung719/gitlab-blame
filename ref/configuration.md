@@ -170,6 +170,24 @@ How to display Merge Request/Pull Request information.
 
 ---
 
+### `gitlabBlame.showChangeStats`
+
+| Property | Value |
+|----------|-------|
+| Type | `boolean` |
+| Default | `true` |
+| Scope | User/Workspace |
+
+Controls whether the hover includes the MR/PR change statistics line (for example, `$(diff) 13 changes` or the additions/deletions summary). Set it to `false` to hide that line when VS Code's built-in Git blame already shows change statistics, and to skip the extra stats API request. The setting applies to hover and inline mode tooltips, takes effect on the next hover, and does not clear cached MR data.
+
+```json
+{
+  "gitlabBlame.showChangeStats": false
+}
+```
+
+---
+
 ### `gitlabBlame.verboseLogging`
 
 | Property | Value |

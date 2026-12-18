@@ -220,6 +220,32 @@ suite("BlameDecorationProvider", () => {
         ),
       );
     });
+
+    test("hides stats from inline hover when showChangeStats is disabled", () => {
+      getConfigurationStub.returns({
+        get: sinon.stub().returns(false),
+      } as unknown as vscode.WorkspaceConfiguration);
+      const mockMR: MergeRequest = {
+        iid: 123,
+        title: "Fix login bug",
+        webUrl: "https://gitlab.com/project/merge_requests/123",
+        mergedAt: "2024-01-01T00:00:00Z",
+        state: "merged",
+        stats: { changesCount: "42" },
+      };
+      const blameInfo = createMockBlameInfo(1);
+
+      const decoration = createDecoration(
+        mockMR,
+        blameInfo,
+        mockVcsProvider as unknown as IVcsProvider,
+      );
+
+      assert.ok(decoration.hoverMessage);
+      const hoverMarkdown = decoration.hoverMessage as vscode.MarkdownString;
+      assert.ok(hoverMarkdown.value.includes("**Merge Request**"));
+      assert.ok(!hoverMarkdown.value.includes("42 changes"));
+    });
   });
 
   suite("Disposal", () => {

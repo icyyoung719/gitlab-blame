@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MR and stats cache keys now include the repository scope (provider + host/project path + SHA), preventing identical SHAs in different repositories from sharing cached MR data
 - Repository state changes no longer wipe the whole MR cache; entries expire by TTL (default 1 hour) or via `Git Blame: Clear Cache`
 - Hover now waits for change statistics before showing an MR result, so the first hover includes stats instead of a `Loading stats...` placeholder that could only refresh on the next hover
+- Added `gitlabBlame.showChangeStats` (default `true`); set it to `false` to omit the MR change statistics line and skip the stats API request
 
 ### Fixed
 - Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance

@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import {
   BLAME_CONSTANTS,
+  CONFIG_KEYS,
+  DEFAULTS,
   DisplayMode,
   DISPLAY_MODES,
   UI_CONSTANTS,
@@ -298,6 +300,14 @@ export class BlameDecorationProvider {
       const content = this.hoverContentService.formatRichHoverContent(
         mr,
         providerId,
+        {
+          showStats: vscode.workspace
+            .getConfiguration()
+            .get<boolean>(
+              CONFIG_KEYS.SHOW_CHANGE_STATS,
+              DEFAULTS.SHOW_CHANGE_STATS,
+            ),
+        },
       );
       if (content) {
         const hoverMarkdown = new vscode.MarkdownString();
