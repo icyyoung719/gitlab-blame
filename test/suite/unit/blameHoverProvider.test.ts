@@ -342,6 +342,73 @@ suite("BlameHoverProvider", () => {
       );
     });
 
+    test("waits for stats before returning a newly fetched MR", async () => {
+      const mrWithoutStats: MergeRequest = { ...sampleMR, stats: undefined };
+      let resolveStats!: (result: VcsResult<MergeRequestStats | null>) => void;
+      const statsPromise = new Promise<VcsResult<MergeRequestStats | null>>(
+        (resolve) => {
+          resolveStats = resolve;
+        },
+      );
+      mockCacheService.get.returns(undefined);
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
+      mockVcsProvider.getMergeRequestForCommit.resolves({
+        success: true,
+        data: mrWithoutStats,
+      });
+      mockVcsProvider.getMergeRequestStats.returns(statsPromise);
+      const token = createMockCancellationToken();
+
+      let settled = false;
+      const resultPromise = getMergeRequestInfo(testUri, testSha, token).then(
+        (result) => {
+          settled = true;
+          return result;
+        },
+      );
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      assert.strictEqual(mockVcsProvider.getMergeRequestStats.calledOnce, true);
+      assert.strictEqual(settled, false);
+
+      resolveStats({ success: true, data: { changesCount: "13" } });
+      const result = await resultPromise;
+
+      assert.strictEqual(settled, true);
+      assert.strictEqual(result.statsLoading, false);
+      assert.deepStrictEqual(mockCacheService.updateStats.firstCall.args, [
+        "gitlab",
+        testSha,
+        { changesCount: "13" },
+        gitlabScope,
+      ]);
+    });
+
+    test("loads missing stats for a cached MR before returning it", async () => {
+      const mrWithoutStats: MergeRequest = { ...sampleMR, stats: undefined };
+      mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
+      mockCacheService.get.returns(mrWithoutStats);
+      mockVcsProvider.parseRemoteUrl.returns(sampleRemoteInfo);
+      mockVcsProvider.getMergeRequestStats.resolves({
+        success: true,
+        data: { changesCount: "13" },
+      });
+      const token = createMockCancellationToken();
+
+      const result = await getMergeRequestInfo(testUri, testSha, token);
+
+      assert.strictEqual(result.mr, mrWithoutStats);
+      assert.strictEqual(result.statsLoading, false);
+      assert.strictEqual(mockVcsProvider.getMergeRequestForCommit.called, false);
+      assert.deepStrictEqual(mockCacheService.updateStats.firstCall.args, [
+        "gitlab",
+        testSha,
+        { changesCount: "13" },
+        gitlabScope,
+      ]);
+    });
+
     test("caches MR result after successful fetch", async () => {
       mockCacheService.get.returns(undefined);
       mockGitService.getRemoteUrl.returns("git@gitlab.com:group/project.git");
@@ -888,7 +955,7 @@ suite("BlameHoverProvider", () => {
       remoteInfo: RemoteInfo,
       mr: MergeRequest,
       sha: string,
-    ): void {
+    ): Promise<void> {
       return (
         blameHoverProvider as unknown as {
           triggerStatsFetch: (
@@ -896,16 +963,16 @@ suite("BlameHoverProvider", () => {
             remoteInfo: RemoteInfo,
             mr: MergeRequest,
             sha: string,
-          ) => void;
+          ) => Promise<void>;
         }
       ).triggerStatsFetch(provider, remoteInfo, mr, sha);
     }
 
     // Access private state
-    function getPendingStatsRequests(): Set<string> {
+    function getPendingStatsRequests(): Map<string, Promise<void>> {
       return (
         blameHoverProvider as unknown as {
-          pendingStatsRequests: Set<string>;
+          pendingStatsRequests: Map<string, Promise<void>>;
         }
       ).pendingStatsRequests;
     }
@@ -1022,7 +1089,7 @@ suite("BlameHoverProvider", () => {
       ]);
     });
 
-    test("does not update cache when stats fetch returns null", async () => {
+    test("marks stats as attempted when stats fetch returns null", async () => {
       mockVcsProvider.getMergeRequestStats.resolves({
         success: true,
         data: null,
@@ -1035,27 +1102,32 @@ suite("BlameHoverProvider", () => {
         testSha,
       );
 
-      // Wait for async operations
       await new Promise((resolve) => setTimeout(resolve, 0));
 
-      assert.strictEqual(mockCacheService.updateStats.called, false);
+      assert.deepStrictEqual(mockCacheService.updateStats.firstCall.args, [
+        "gitlab",
+        testSha,
+        {},
+        gitlabScope,
+      ]);
     });
 
     test("does not throw on stats fetch error", async () => {
       mockVcsProvider.getMergeRequestStats.rejects(new Error("Network error"));
 
-      // Should not throw
-      assert.doesNotThrow(() => {
-        triggerStatsFetch(
-          mockVcsProvider as unknown as IVcsProvider,
-          sampleRemoteInfo,
-          sampleMR,
-          testSha,
-        );
-      });
+      await triggerStatsFetch(
+        mockVcsProvider as unknown as IVcsProvider,
+        sampleRemoteInfo,
+        sampleMR,
+        testSha,
+      );
 
-      // Wait for async operations to complete
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.deepStrictEqual(mockCacheService.updateStats.firstCall.args, [
+        "gitlab",
+        testSha,
+        {},
+        gitlabScope,
+      ]);
     });
   });
 
@@ -1069,10 +1141,10 @@ suite("BlameHoverProvider", () => {
       ).pendingRequests;
     }
 
-    function getPendingStatsRequests(): Set<string> {
+    function getPendingStatsRequests(): Map<string, Promise<void>> {
       return (
         blameHoverProvider as unknown as {
-          pendingStatsRequests: Set<string>;
+          pendingStatsRequests: Map<string, Promise<void>>;
         }
       ).pendingStatsRequests;
     }
@@ -1083,7 +1155,7 @@ suite("BlameHoverProvider", () => {
 
       // Add entries to both collections
       pendingRequests.set("gitlab:abc123", Promise.resolve(null));
-      pendingStatsRequests.add("gitlab:stats:abc123");
+      pendingStatsRequests.set("gitlab:stats:abc123", Promise.resolve());
 
       assert.strictEqual(pendingRequests.size, 1);
       assert.strictEqual(pendingStatsRequests.size, 1);

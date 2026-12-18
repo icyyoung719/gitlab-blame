@@ -418,12 +418,7 @@ Or for GitLab (different stats format):
 42 changes
 ```
 
-Stats loading state:
-```
-**Merge Request**: [!123 MR Title](https://gitlab.com/...)
-
-*Loading stats...*
-```
+The provider waits for the stats lookup before returning hover content, so the first hover for an MR already includes the stats line (or just the MR link when no stats are available).
 
 Long MR titles are truncated (hover to see full title):
 ```
@@ -444,7 +439,7 @@ Fetches MR info from cache or API using provider auto-detection.
   mr: MergeRequest | null,  // The MR if found
   loading: boolean,          // True if request in progress
   checked: boolean,          // True if we actually checked
-  statsLoading: boolean      // True if stats fetch is in progress
+  statsLoading: boolean      // False: stats are awaited before returning (kept for API compatibility)
 }
 ```
 
@@ -458,18 +453,18 @@ Fetches MR info from cache or API using provider auto-detection.
 7. Call provider API
 8. Handle errors via callback
 9. Cache result
-10. **Trigger background stats fetch if MR found but no stats**
+10. **Await stats if the MR has no stats yet**
 
-#### `triggerStatsFetch(provider, remoteInfo, mr, sha): void`
+#### `triggerStatsFetch(provider, remoteInfo, mr, sha): Promise<void>`
 
-Triggers a background stats fetch (fire-and-forget pattern).
+Waits for the stats fetch and updates the cached MR before hover content is returned.
 
 **Behavior**:
-- Deduplicates concurrent requests using `pendingStatsRequests` Set
-- Calls `provider.getMergeRequestStats()` in background
+- Deduplicates concurrent requests using `pendingStatsRequests` Map of in-flight promises
+- Calls `provider.getMergeRequestStats()` and awaits the result
 - On success: updates cache via `cacheService.updateStats()`
-- On failure: silently ignored (stats are optional)
-- Next hover will display stats from updated cache
+- On failure or unavailable stats: caches an empty stats object so it is not retried until TTL expiry
+- The next hover is served immediately from cache
 
 #### `fetchAndCacheMR(provider, projectPath, sha, host): Promise<MergeRequest | null>`
 

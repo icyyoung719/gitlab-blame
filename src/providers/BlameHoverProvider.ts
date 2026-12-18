@@ -34,7 +34,7 @@ export class BlameHoverProvider
   implements vscode.HoverProvider, vscode.Disposable
 {
   private pendingRequests = new Map<string, Promise<MergeRequest | null>>();
-  private pendingStatsRequests = new Set<string>();
+  private pendingStatsRequests = new Map<string, Promise<void>>();
 
   constructor(
     private gitService: GitService,
@@ -178,14 +178,8 @@ export class BlameHoverProvider
     if (cached !== undefined) {
       // Cache hit (could be MR or null for "no MR")
       if (cached && !cached.stats) {
-        logger.info(`Hover ${label}: cache hit -> MR !${cached.iid} (stats loading)`);
-        this.triggerStatsFetch(provider, remoteInfo, cached, sha);
-        return {
-          mr: cached,
-          loading: false,
-          checked: true,
-          statsLoading: true,
-        };
+        logger.debug(`Hover ${label}: cache hit, loading missing stats`);
+        await this.triggerStatsFetch(provider, remoteInfo, cached, sha);
       }
       logger.info(
         `Hover ${label}: cache hit -> ${cached ? `MR !${cached.iid}` : "no MR"}`,
@@ -210,66 +204,89 @@ export class BlameHoverProvider
     const requestPromise = this.fetchAndCacheMR(provider, remoteInfo, sha);
     this.pendingRequests.set(pendingKey, requestPromise);
 
+    let mr: MergeRequest | null;
     try {
-      const mr = await Promise.race([
+      mr = await Promise.race([
         requestPromise,
         new Promise<null>((resolve) => {
           token.onCancellationRequested(() => resolve(null));
         }),
       ]);
-
-      if (token.isCancellationRequested) {
-        logger.debug(`Hover ${label}: MR lookup cancelled by VS Code`);
-        return {
-          mr: null,
-          loading: false,
-          checked: false,
-          statsLoading: false,
-        };
-      }
-
-      // Trigger stats fetch for newly fetched MR
-      if (mr && !mr.stats) {
-        this.triggerStatsFetch(provider, remoteInfo, mr, sha);
-        return { mr, loading: false, checked: true, statsLoading: true };
-      }
-
-      return { mr, loading: false, checked: true, statsLoading: false };
     } finally {
       this.pendingRequests.delete(pendingKey);
     }
+
+    if (token.isCancellationRequested) {
+      logger.debug(`Hover ${label}: MR lookup cancelled by VS Code`);
+      return {
+        mr: null,
+        loading: false,
+        checked: false,
+        statsLoading: false,
+      };
+    }
+
+    if (mr && !mr.stats) {
+      await this.triggerStatsFetch(provider, remoteInfo, mr, sha);
+    }
+
+    return { mr, loading: false, checked: true, statsLoading: false };
   }
 
   /**
-   * Trigger background stats fetch (fire-and-forget)
+   * Fetch stats and wait for them before the hover is returned.
+   * Concurrent hovers for the same commit share the in-flight promise.
    */
   private triggerStatsFetch(
     provider: IVcsProvider,
     remoteInfo: RemoteInfo,
     mr: MergeRequest,
     sha: string,
-  ): void {
+  ): Promise<void> {
     const scope = getCacheScope(remoteInfo);
     const statsKey = `${provider.id}:${scope}:stats:${sha}`;
 
-    if (this.pendingStatsRequests.has(statsKey)) {
+    const pending = this.pendingStatsRequests.get(statsKey);
+    if (pending) {
       logger.debug(
         `Stats lookup already in flight for ${provider.name} !${mr.iid} (${sha})`,
       );
-      return;
+      return pending;
     }
 
-    this.pendingStatsRequests.add(statsKey);
+    const promise = this.fetchStats(
+      provider,
+      remoteInfo,
+      mr,
+      sha,
+      scope,
+      statsKey,
+    );
+    this.pendingStatsRequests.set(statsKey, promise);
+    return promise;
+  }
 
-    provider
-      .getMergeRequestStats(remoteInfo.projectPath, mr.iid, remoteInfo.host)
-      .then((result) => {
-        if (result.success && result.data) {
-          this.cacheService.updateStats(provider.id, sha, result.data, scope);
-          logger.debug(
-            `Stats loaded for ${provider.name} !${mr.iid} (${remoteInfo.projectPath}@${sha})`,
-          );
-        } else if (!result.success && result.error) {
+  private async fetchStats(
+    provider: IVcsProvider,
+    remoteInfo: RemoteInfo,
+    mr: MergeRequest,
+    sha: string,
+    scope: string,
+    statsKey: string,
+  ): Promise<void> {
+    try {
+      const result = await provider.getMergeRequestStats(
+        remoteInfo.projectPath,
+        mr.iid,
+        remoteInfo.host,
+      );
+      if (result.success && result.data) {
+        this.cacheService.updateStats(provider.id, sha, result.data, scope);
+        logger.debug(
+          `Stats loaded for ${provider.name} !${mr.iid} (${remoteInfo.projectPath}@${sha})`,
+        );
+      } else {
+        if (!result.success && result.error) {
           logger.warn(
             provider.name,
             `Stats lookup failed for MR !${mr.iid}`,
@@ -280,19 +297,26 @@ export class BlameHoverProvider
               host: remoteInfo.host,
             },
           );
+        } else {
+          logger.debug(
+            `Stats unavailable for ${provider.name} !${mr.iid} (${remoteInfo.projectPath}@${sha})`,
+          );
         }
-      })
-      .catch((error: unknown) => {
-        logger.error(
-          provider.name,
-          `Stats fetch failed for MR !${mr.iid} (${remoteInfo.projectPath}@${sha})`,
-          error,
-          { projectPath: remoteInfo.projectPath, sha, host: remoteInfo.host },
-        );
-      })
-      .finally(() => {
-        this.pendingStatsRequests.delete(statsKey);
-      });
+        // Record the attempt (empty stats) so the next hover does not retry the
+        // lookup on every hover until the cache entry expires.
+        this.cacheService.updateStats(provider.id, sha, {}, scope);
+      }
+    } catch (error) {
+      logger.error(
+        provider.name,
+        `Stats fetch failed for MR !${mr.iid} (${remoteInfo.projectPath}@${sha})`,
+        error,
+        { projectPath: remoteInfo.projectPath, sha, host: remoteInfo.host },
+      );
+      this.cacheService.updateStats(provider.id, sha, {}, scope);
+    } finally {
+      this.pendingStatsRequests.delete(statsKey);
+    }
   }
 
   /**

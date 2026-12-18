@@ -421,7 +421,7 @@ Check if SHA is cached and not expired for a specific provider.
 
 #### `updateStats(providerId: string, sha: string, stats: MergeRequestStats, scope?: string): boolean`
 
-Update an existing cached MR with stats data. Used for lazy-loading stats after initial MR fetch.
+Update an existing cached MR with stats data before the hover is returned. An empty `{}` stats object marks a lookup that returned no data or failed, so it is not retried on every hover.
 
 **Parameters**:
 - `providerId`: VCS provider identifier (e.g., "gitlab", "github")
@@ -435,7 +435,7 @@ Update an existing cached MR with stats data. Used for lazy-loading stats after 
 
 **Example**:
 ```typescript
-// After fetching stats in background
+// After fetching stats
 const updated = cacheService.updateStats("github", "abc123", {
   additions: 100,
   deletions: 50,
@@ -446,7 +446,7 @@ const updated = cacheService.updateStats("github", "abc123", {
 **Notes**:
 - Preserves original TTL (doesn't extend expiration)
 - Returns `false` if MR is cached as `null` (no MR exists)
-- Used by `BlameHoverProvider.triggerStatsFetch()` for lazy loading
+- Used by `BlameHoverProvider.fetchStats()` before returning the hover content
 
 #### `clear(): void`
 
@@ -485,7 +485,7 @@ interface IHoverContentService {
 
 interface RichHoverContentOptions {
   loading?: boolean;       // Whether MR data is still loading
-  statsLoading?: boolean;  // Whether stats are being fetched in background
+  statsLoading?: boolean;  // Whether to show the "Loading stats..." placeholder (not used by BlameHoverProvider)
   commitUrl?: string;      // Commit page URL used when no MR is available
   commitSha?: string;      // SHA used as the commit link label (first 7 characters)
 }

@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automatic provider detection is now opt-in per User/Workspace scope: explicitly set `gitlabBlame.gitlabUrl` or `gitlabBlame.githubUrl`; built-in defaults alone no longer enable the extension in every window
 - MR and stats cache keys now include the repository scope (provider + host/project path + SHA), preventing identical SHAs in different repositories from sharing cached MR data
 - Repository state changes no longer wipe the whole MR cache; entries expire by TTL (default 1 hour) or via `Git Blame: Clear Cache`
+- Hover now waits for change statistics before showing an MR result, so the first hover includes stats instead of a `Loading stats...` placeholder that could only refresh on the next hover
 
 ### Fixed
 - Self-hosted GitLab remotes such as `git@code.company.example:team/project.git` now match when `gitlabBlame.gitlabUrl` is set to that instance
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hover does no blame work in a repository whose remote is not recognized as GitLab/GitHub, avoiding unnecessary `git blame` calls in large unrelated workspaces
 - Consecutive hovers in the same document re-use the parsed blame result for the current document version and HEAD
 - Git blame parsing now handles CRLF files correctly (previously Windows CRLF files produced no hover link)
+- Unavailable or failed stats lookups are recorded in the cache for the remaining TTL instead of retrying on every hover
 
 ### Security
 

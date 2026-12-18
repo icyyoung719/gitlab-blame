@@ -28,7 +28,7 @@ Instantly see which Merge Request or Pull Request introduced any line of code - 
 
 - 🔗 **Direct MR/PR Links** - Click to open in browser from blame hover or inline annotations
 - 🧭 **Commit Page Fallback** - If a commit has no associated MR/PR, the hover links to its commit page
-- 📊 **Change Statistics** - See additions, deletions, and file counts in hover (lazy-loaded for performance)
+- 📊 **Change Statistics** - See additions, deletions, and file counts in hover (loaded with the first MR hover, cached afterwards)
 - 📍 **Inline Annotations** - Show MR/PR links at end-of-line - configurable display modes
 - 🌍 **Multi-Provider** - Works with **GitLab** and **GitHub** (including self-hosted/Enterprise)
 - 🚀 **Smart Caching** - MR, "no MR" and stats results are reused for `cacheTTL` (default 1 hour), no repeated API call on every hover
